@@ -52,7 +52,8 @@ Abra a demonstração no navegador (não precisa instalar nada nem conectar cart
 **Cenário da demonstração (carteiras de teste):**
 
 - Emissor (dono): `0xADCbE6B3d8c8a8CD1BDbE5686Ec0cc48012518fC` — 1.000 cotas emitidas.
-- Investidor (Bruno): segunda conta na mesma MetaMask — transfira 200 cotas para ela.
+- Investidor (Bruno): `0x30587c00C05ac997c7a8e0a321d8926aBC7Df369` — segunda conta na mesma MetaMask; transfira 200 cotas para ela.
+- Carteira vazia (Vacía): `0x39642fa4A4308835eE6Aaf83DdB4a35B43367EBD` — terceira conta na mesma MetaMask; saldo zero, para testar o caso sem cotas.
 - Prometa 300 cotas a Bruno com `prometer`: é o caso de divergência (300 prometidos vs. 200 reais) e a página sinaliza a diferença. **A diferença é intencional:** existe de propósito para demonstrar que a página detecta a divergência. Para o caso de coincidência, prometa 200.
 - Preço: `definirPreco(1200)` e depois `definirPreco(1247)` — histórico R$ 12,00 → R$ 12,47.
 
