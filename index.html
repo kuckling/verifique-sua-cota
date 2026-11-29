@@ -1,0 +1,1162 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Verifique sua cota — confira suas cotas direto no contrato (Sepolia)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.75rem; }
+
+      :root {
+        --bg: #f4f6f5;
+        --surface: #ffffff;
+        --surface-2: #eef2f0;
+        --ink: #14201c;
+        --ink-2: #43554f;
+        --ink-3: #71827c;
+        --line: #d7dfdb;
+        --accent: #0b6e5d;
+        --accent-ink: #ffffff;
+        --accent-soft: #e0f0ec;
+        --amber: #9a6206;
+        --amber-soft: #fdf0d5;
+        --red: #b3352b;
+        --red-soft: #fbe7e4;
+        --blue: #1d4e89;
+        --blue-soft: #e3ecf7;
+        --mono-bg: #101c18;
+        --mono-ink: #c9e8dd;
+        --radius: 14px;
+        --shadow: 0 1px 2px rgba(20,32,28,.06), 0 8px 24px -12px rgba(20,32,28,.18);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0d1512;
+          --surface: #16211d;
+          --surface-2: #1c2a25;
+          --ink: #e8f0ec;
+          --ink-2: #b3c4bd;
+          --ink-3: #85988f;
+          --line: #2c3d36;
+          --accent: #2fbfa5;
+          --accent-ink: #06231d;
+          --accent-soft: #123730;
+          --amber: #e8b34b;
+          --amber-soft: #3a2d10;
+          --red: #f0857c;
+          --red-soft: #3d1a16;
+          --blue: #7db1e8;
+          --blue-soft: #16283d;
+          --mono-bg: #081009;
+          --mono-ink: #a9dcc9;
+          --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px -12px rgba(0,0,0,.5);
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        .spin { animation: none; }
+        .conn-dot.wait { animation: none; }
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Libre Franklin", system-ui, -apple-system, "Segoe UI", sans-serif;
+        font-size: 16px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      .mono { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace; }
+      .wrap { max-width: 1060px; margin: 0 auto; padding: 0 20px 72px; }
+
+      /* ---------- Barra de conexão (ao vivo) ---------- */
+      .conn-bar {
+        margin: 20px 0 0;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        border-radius: var(--radius);
+        padding: 12px 18px;
+        display: flex; gap: 10px 14px; align-items: center; flex-wrap: wrap;
+        font-size: .9rem; color: var(--ink-2);
+        box-shadow: var(--shadow);
+      }
+      .conn-dot { width: 11px; height: 11px; border-radius: 50%; background: var(--amber); flex: none; }
+      .conn-dot.on { background: var(--accent); }
+      .conn-dot.off { background: var(--red); }
+      .conn-dot.wait { animation: pulse 1.2s ease-in-out infinite; }
+      @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+      .conn-bar strong { color: var(--ink); }
+      .conn-bar .mono { font-size: .8rem; word-break: break-all; }
+      .conn-chip {
+        font-size: .72rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
+        background: var(--accent-soft); color: var(--accent);
+        padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+      }
+      .conn-bar .spacer { flex: 1; }
+
+      /* ---------- Encabezado del producto ---------- */
+      header.hero { padding: 36px 0 8px; }
+      .hero .kicker {
+        display: inline-flex; align-items: center; gap: 8px;
+        font-size: .78rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+        color: var(--accent);
+      }
+      .hero .kicker::before { content: ""; width: 26px; height: 2px; background: var(--accent); border-radius: 2px; }
+      h1 { font-size: clamp(2rem, 5.5vw, 3rem); line-height: 1.08; margin: 12px 0 10px; font-weight: 800; letter-spacing: -.01em; }
+      .hero .lede { font-size: 1.13rem; color: var(--ink-2); max-width: 620px; margin: 0; }
+      .hero .lede strong { color: var(--ink); }
+
+      /* ---------- Secciones ---------- */
+      section { margin-top: 52px; }
+      .sec-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 6px; }
+      .sec-num {
+        font-family: "IBM Plex Mono", monospace; font-size: .8rem; font-weight: 600;
+        color: var(--accent-ink); background: var(--accent);
+        width: 26px; height: 26px; border-radius: 8px; flex: none;
+        display: inline-flex; align-items: center; justify-content: center;
+        transform: translateY(3px);
+      }
+      h2 { font-size: 1.55rem; margin: 0; font-weight: 800; letter-spacing: -.01em; }
+      .sec-note { color: var(--ink-3); font-size: .92rem; margin: 2px 0 20px 40px; max-width: 640px; }
+
+      /* ---------- Conceptos: 4 piezas separadas ---------- */
+      .concepts { display: grid; grid-template-columns: 1fr; gap: 0; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--surface); box-shadow: var(--shadow); }
+      .concept { display: grid; grid-template-columns: 52px 1fr; gap: 6px 14px; padding: 20px 22px; position: relative; }
+      .concept + .concept { border-top: 1px solid var(--line); }
+      .concept .ic {
+        grid-row: span 2; width: 44px; height: 44px; border-radius: 12px;
+        background: var(--accent-soft); color: var(--accent);
+        display: flex; align-items: center; justify-content: center;
+      }
+      .concept h3 { margin: 0; font-size: 1.05rem; font-weight: 700; }
+      .concept h3 .tag { font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; margin-left: 8px; vertical-align: 2px; }
+      .tag.on { background: var(--accent-soft); color: var(--accent); }
+      .tag.off { background: var(--amber-soft); color: var(--amber); }
+      .concept p { margin: 0; color: var(--ink-2); font-size: .95rem; max-width: 640px; }
+      .concept p .mono { font-size: .85em; word-break: break-all; }
+      @media (min-width: 760px) {
+        .concepts { grid-template-columns: 1fr 1fr; }
+        .concept + .concept { border-top: none; }
+        .concept:nth-child(even) { border-left: 1px solid var(--line); }
+        .concept:nth-child(n+3) { border-top: 1px solid var(--line); }
+      }
+
+      /* ---------- Ciclo de vida ---------- */
+      .cycle-steps { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+      @media (min-width: 760px) { .cycle-steps { grid-template-columns: repeat(4, 1fr); } }
+      .step-btn {
+        appearance: none; border: 1px solid var(--line); background: var(--surface);
+        border-radius: var(--radius); padding: 14px 14px 12px; text-align: left; cursor: pointer;
+        font: inherit; color: var(--ink); min-height: 44px;
+        display: flex; flex-direction: column; gap: 6px;
+      }
+      .step-btn .n { font-family: "IBM Plex Mono", monospace; font-size: .75rem; color: var(--ink-3); font-weight: 600; }
+      .step-btn .t { font-weight: 700; font-size: 1rem; display: flex; align-items: center; gap: 8px; }
+      .step-btn .t svg { color: var(--ink-3); flex: none; }
+      .step-btn[aria-selected="true"] { border-color: var(--accent); background: var(--accent-soft); }
+      .step-btn[aria-selected="true"] .t svg { color: var(--accent); }
+      .step-btn:focus-visible, .chip:focus-visible, .verify-btn:focus-visible, summary:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+      .step-panel { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 22px; box-shadow: var(--shadow); }
+      .step-panel h3 { margin: 0 0 6px; font-size: 1.2rem; }
+      .step-panel p { margin: 0 0 14px; color: var(--ink-2); max-width: 660px; }
+      .phrase {
+        background: var(--accent-soft); border-radius: 10px; padding: 12px 16px;
+        font-weight: 600; color: var(--ink); margin-bottom: 14px; max-width: 660px;
+      }
+      .phrase span { display: block; font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 2px; }
+      .event-line { font-size: .88rem; color: var(--ink-2); }
+      .event-line .mono { font-size: .82rem; background: var(--surface-2); padding: 2px 7px; border-radius: 6px; word-break: break-all; }
+
+      /* ---------- Verificador ---------- */
+      .verify-grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
+      @media (min-width: 900px) { .verify-grid { grid-template-columns: 380px 1fr; align-items: start; } }
+      .panel { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 22px; box-shadow: var(--shadow); }
+      .panel h3 { margin: 0 0 4px; font-size: 1.08rem; }
+      .panel .sub { color: var(--ink-3); font-size: .9rem; margin: 0 0 16px; }
+      label.flabel { display: block; font-weight: 600; font-size: .9rem; margin-bottom: 6px; }
+      .addr-input {
+        width: 100%; font-family: "IBM Plex Mono", monospace; font-size: .85rem;
+        padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+        background: var(--surface-2); color: var(--ink); min-height: 44px;
+      }
+      .verify-btn {
+        width: 100%; margin-top: 12px; border: none; border-radius: 10px; cursor: pointer;
+        background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700;
+        padding: 12px 16px; min-height: 48px;
+      }
+      .verify-btn[disabled] { opacity: .55; cursor: wait; }
+      .retry-btn {
+        margin-top: 12px; border: 1px solid var(--accent); border-radius: 10px; cursor: pointer;
+        background: var(--surface); color: var(--accent); font: inherit; font-weight: 700;
+        padding: 10px 18px; min-height: 44px;
+      }
+      .examples { margin-top: 20px; }
+      .examples p { font-size: .85rem; font-weight: 600; color: var(--ink-2); margin: 0 0 8px; }
+      .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+      .chip {
+        appearance: none; font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer;
+        border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+        border-radius: 999px; padding: 9px 14px; min-height: 40px;
+      }
+      .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .chip.danger { border-style: dashed; }
+
+      /* Resultado */
+      .result-empty { color: var(--ink-3); text-align: center; padding: 34px 10px; }
+      .result-loading { color: var(--ink-2); text-align: center; padding: 34px 10px; }
+      .spin {
+        width: 26px; height: 26px; margin: 0 auto 12px; border-radius: 50%;
+        border: 3px solid var(--line); border-top-color: var(--accent);
+        animation: rot 0.9s linear infinite;
+      }
+      @keyframes rot { to { transform: rotate(360deg); } }
+      .balance-row { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 16px; }
+      .stat { flex: 1 1 150px; background: var(--surface-2); border-radius: 12px; padding: 14px 16px; }
+      .stat .k { font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+      .stat .v { font-size: 1.7rem; font-weight: 800; line-height: 1.15; margin-top: 2px; }
+      .stat .v small { font-size: .95rem; font-weight: 600; color: var(--ink-2); }
+      .stat .d { font-size: .82rem; color: var(--ink-3); margin-top: 2px; }
+      .stat .d .mono { font-size: .78rem; word-break: break-all; }
+      .stat.locked .v { color: var(--amber); }
+      .checkline {
+        display: flex; gap: 10px; align-items: flex-start;
+        border-radius: 10px; padding: 12px 14px; font-size: .93rem; margin-bottom: 16px;
+      }
+      .checkline.ok { background: var(--accent-soft); }
+      .checkline.bad { background: var(--red-soft); }
+      .checkline.neutral { background: var(--surface-2); }
+      .checkline svg { flex: none; margin-top: 2px; }
+      .checkline.ok svg { color: var(--accent); }
+      .checkline.bad svg { color: var(--red); }
+      .checkline.neutral svg { color: var(--ink-3); }
+      .oracle {
+        border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 20px;
+        display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline;
+      }
+      .oracle .k { font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); width: 100%; }
+      .oracle .price { font-size: 1.35rem; font-weight: 800; }
+      .oracle .meta { font-size: .86rem; color: var(--ink-2); }
+      .badge-stale { background: var(--amber-soft); color: var(--amber); font-size: .75rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+      .oracle .fineprint { width: 100%; font-size: .8rem; color: var(--ink-3); margin: 0; }
+
+      .state-card { border-radius: 12px; padding: 18px; font-size: .95rem; }
+      .state-card.err { background: var(--red-soft); color: var(--ink); }
+      .state-card.zero { background: var(--surface-2); color: var(--ink-2); }
+      .state-card strong { display: block; font-size: 1.05rem; margin-bottom: 4px; color: var(--ink); }
+      .state-card p { margin: 0; }
+
+      /* Comparação em três frentes + dados do documento */
+      .docform { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 16px; }
+      @media (min-width: 560px) { .docform { grid-template-columns: repeat(3, 1fr); } }
+      .docform label { font-size: .8rem; font-weight: 600; color: var(--ink-2); display: block; }
+      .docform label span { display: block; margin-bottom: 4px; }
+      .mini-input {
+        width: 100%; font-family: "IBM Plex Mono", monospace; font-size: .9rem;
+        padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+        background: var(--surface-2); color: var(--ink); min-height: 44px;
+      }
+      .cmp { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-bottom: 16px; }
+      .cmp-row { display: flex; justify-content: space-between; gap: 14px; padding: 12px 16px; align-items: baseline; }
+      .cmp-row + .cmp-row { border-top: 1px solid var(--line); }
+      .cmp-row .ck { font-weight: 600; font-size: .93rem; }
+      .cmp-row .cd { display: block; font-weight: 400; color: var(--ink-3); font-size: .82rem; margin-top: 1px; max-width: 420px; }
+      .cmp-row .cv { font-weight: 800; font-size: 1.05rem; white-space: nowrap; }
+      .cmp-row .cv.na { color: var(--ink-3); font-weight: 600; font-size: .9rem; white-space: normal; text-align: right; }
+
+      /* Línea de tiempo */
+      .timeline-title { font-size: .85rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin: 4px 0 12px; }
+      .timeline { list-style: none; margin: 0; padding: 0; position: relative; }
+      .timeline::before { content: ""; position: absolute; left: 15px; top: 8px; bottom: 8px; width: 2px; background: var(--line); }
+      .tl-item { position: relative; padding: 0 0 18px 48px; }
+      .tl-item:last-child { padding-bottom: 2px; }
+      .tl-dot {
+        position: absolute; left: 4px; top: 2px; width: 24px; height: 24px; border-radius: 50%;
+        background: var(--surface); border: 2px solid var(--accent); color: var(--accent);
+        display: flex; align-items: center; justify-content: center;
+      }
+      .tl-dot.out { border-color: var(--blue); color: var(--blue); }
+      .tl-dot.lock { border-color: var(--amber); color: var(--amber); }
+      .tl-dot.unlock { border-color: var(--accent); color: var(--accent); }
+      .tl-dot.burn { border-color: var(--red); color: var(--red); }
+      .tl-dot.promise { border-color: var(--blue); color: var(--blue); }
+      .tl-phrase { font-weight: 600; margin: 0; }
+      .tl-meta { color: var(--ink-3); font-size: .85rem; margin: 1px 0 6px; }
+      details.evidence { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; max-width: 640px; }
+      details.evidence summary {
+        cursor: pointer; font-weight: 600; font-size: .88rem; padding: 10px 14px;
+        background: var(--surface-2); list-style: none; display: flex; align-items: center; gap: 8px; min-height: 44px;
+      }
+      details.evidence summary::-webkit-details-marker { display: none; }
+      details.evidence summary::after { content: "▾"; margin-left: auto; color: var(--ink-3); }
+      details.evidence[open ] summary::after { content: "▴"; }
+      .ev-body { background: var(--mono-bg); color: var(--mono-ink); padding: 14px 16px; font-family: "IBM Plex Mono", monospace; font-size: .78rem; line-height: 1.7; overflow-x: auto; }
+      .ev-body .row { display: flex; gap: 12px; }
+      .ev-body .row span:first-child { color: #7fae9d; flex: none; width: 92px; }
+      .ev-body .row span:last-child { word-break: break-all; }
+      .ev-body a { color: #8fd0ff; }
+
+      /* ---------- Prueba / no prueba ---------- */
+      .proof-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+      @media (min-width: 760px) { .proof-grid { grid-template-columns: 1fr 1fr; } }
+      .proof { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 22px; box-shadow: var(--shadow); }
+      .proof h3 { margin: 0 0 12px; font-size: 1.05rem; display: flex; align-items: center; gap: 9px; }
+      .proof.yes h3 svg { color: var(--accent); }
+      .proof.no h3 svg { color: var(--red); }
+      .proof ul { margin: 0; padding-left: 20px; color: var(--ink-2); }
+      .proof li { margin-bottom: 8px; }
+      .proof li:last-child { margin-bottom: 0; }
+
+      /* ---------- Datos técnicos ---------- */
+      .tech { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); overflow: hidden; box-shadow: var(--shadow); }
+      .tech table { width: 100%; border-collapse: collapse; }
+      .tech th, .tech td { text-align: left; padding: 13px 18px; font-size: .93rem; vertical-align: top; }
+      .tech tr + tr th, .tech tr + tr td { border-top: 1px solid var(--line); }
+      .tech th { font-weight: 600; color: var(--ink-3); width: 170px; font-size: .85rem; }
+      .tech td .mono { font-size: .85rem; word-break: break-all; }
+      .tech a { color: var(--accent); font-weight: 600; }
+      @media (max-width: 560px) {
+        .tech th, .tech td { display: block; width: auto; padding: 4px 18px; }
+        .tech th { padding-top: 14px; }
+        .tech td { padding-bottom: 14px; }
+        .tech tr + tr th { border-top: 1px solid var(--line); }
+        .tech tr + tr td { border-top: none; }
+      }
+
+      /* ---------- Gráfica de histórico y costos invisibles ---------- */
+      .block-title { font-size: .85rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin: 22px 0 10px; }
+      .chart-head { display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; margin-bottom: 8px; }
+      .chart-head .block-title { margin: 0; }
+      .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+      .seg-btn { appearance: none; border: none; background: var(--surface); color: var(--ink-2); font: inherit; font-size: .85rem; font-weight: 600; padding: 8px 14px; cursor: pointer; min-height: 40px; }
+      .seg-btn + .seg-btn { border-left: 1px solid var(--line); }
+      .seg-btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+      .seg-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+      .chart-box { border: 1px solid var(--line); border-radius: 12px; padding: 12px 10px 4px; }
+      .chart-box svg { display: block; width: 100%; height: auto; }
+      .chart-box text { font-family: "IBM Plex Mono", monospace; font-size: 11px; fill: var(--ink-3); }
+      .chart-delta { font-size: .95rem; margin: 10px 0 0; }
+      .chart-note { font-size: .83rem; color: var(--ink-3); margin: 4px 0 0; }
+      .delta-up { color: var(--accent); }
+      .delta-down { color: var(--red); }
+      .costs { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+      .cost-row { display: flex; justify-content: space-between; gap: 16px; padding: 13px 16px; }
+      .cost-row + .cost-row { border-top: 1px solid var(--line); }
+      .cost-row .ck { font-weight: 600; font-size: .93rem; }
+      .cost-row .cd { display: block; font-weight: 400; color: var(--ink-3); font-size: .83rem; margin-top: 2px; max-width: 440px; }
+      .cost-row .cv { font-weight: 800; font-size: 1.02rem; white-space: nowrap; }
+      .cost-row.total { background: var(--surface-2); }
+      .costs-note { font-size: .83rem; color: var(--ink-3); margin: 10px 2px 0; }
+
+      footer { margin-top: 56px; border-top: 1px solid var(--line); padding-top: 18px; color: var(--ink-3); font-size: .86rem; }
+      footer p { margin: 0 0 6px; max-width: 680px; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <div class="conn-bar" role="status" id="connBar">
+        <span class="conn-dot wait" id="connDot" aria-hidden="true"></span>
+        <span id="connText"><strong>Conectando à rede Sepolia…</strong></span>
+        <span class="conn-chip">Contrato v2</span>
+        <span class="spacer"></span>
+        <span class="mono" id="connDetail">contrato 0x4aA0…30338</span>
+      </div>
+
+      <header class="hero">
+        <span class="kicker">Fundo tokenizado · Rede de teste Sepolia</span>
+        <h1>Verifique sua cota</h1>
+        <p class="lede">Você não precisa confiar em ninguém: confira <strong>direto no contrato</strong> quantas cotas a sua carteira tem, como elas chegaram até você e o que aconteceu com elas — em linguagem simples, com a evidência de cada movimento. Esta página lê a rede ao vivo, na hora da consulta.</p>
+      </header>
+
+      <!-- 1 · CONCEITO -->
+      <section aria-labelledby="s1">
+        <div class="sec-head"><span class="sec-num">1</span><h2 id="s1">Quatro coisas que não são a mesma coisa</h2></div>
+        <p class="sec-note">A confusão começa quando essas quatro peças viram uma só. Separadas, fica claro o que esta página consegue — e o que ela não consegue — verificar.</p>
+        <div class="concepts">
+          <article class="concept">
+            <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9"/><path d="M12 3v9l6.5 3.5"/></svg></div>
+            <h3>A cota <span class="tag off">Fora da rede</span></h3>
+            <p>A sua parte do fundo: o direito econômico de participar dos resultados. O que ela vale e quais são os seus direitos quem define é o documento do fundo — não o código.</p>
+          </article>
+          <article class="concept">
+            <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M15.5 9.2c-.6-1-1.9-1.5-3.5-1.5-2 0-3.4 1-3.4 2.2 0 2.9 7 1.6 7 4.3 0 1.2-1.5 2.2-3.6 2.2-1.7 0-3-.6-3.6-1.6"/></svg></div>
+            <h3>O token <span class="tag on">Na blockchain</span></h3>
+            <p>A representação digital da cota dentro do contrato (padrão ERC-20). É ele que a rede move, bloqueia e queima — e é ele que esta página lê.</p>
+          </article>
+          <article class="concept">
+            <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg></div>
+            <h3>A carteira <span class="tag on">Na blockchain</span></h3>
+            <p>O endereço que guarda os seus tokens, por exemplo <span class="mono">0xADCb…518fC</span>. Quem tem a chave dessa carteira é quem pode mover as cotas.</p>
+          </article>
+          <article class="concept">
+            <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg></div>
+            <h3>O documento <span class="tag off">Fora da rede</span></h3>
+            <p>O regulamento do fundo: descreve os direitos da cota, prazos e regras de resgate. Ele vive fora da blockchain — a rede não o lê nem o garante.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- 2 · CICLO DE VIDA -->
+      <section aria-labelledby="s2">
+        <div class="sec-head"><span class="sec-num">2</span><h2 id="s2">A vida de uma cota</h2></div>
+        <p class="sec-note">O ciclo completo em quatro passos. Toque em cada um: muda a explicação e a frase simples que o investidor lê na linha do tempo.</p>
+        <div class="cycle-steps" role="tablist" aria-label="Ciclo de vida da cota" id="cycleSteps"></div>
+        <div class="step-panel" id="stepPanel" role="tabpanel"></div>
+      </section>
+
+      <!-- 3 · VERIFICADOR -->
+      <section aria-labelledby="s3">
+        <div class="sec-head"><span class="sec-num">3</span><h2 id="s3">Verifique a sua carteira</h2></div>
+        <p class="sec-note">A consulta lê o contrato de verdade, na hora: saldo, bloqueios, promessa registrada e cada movimento com o seu recibo de gas. Abaixo do saldo vão o seu dinheiro em reais, a gráfica do valor no tempo (30 dias por padrão) e os custos que normalmente ninguém mostra.</p>
+        <div class="verify-grid">
+          <div class="panel">
+            <h3>Endereço da carteira</h3>
+            <p class="sub">Cole o endereço público (começa com 0x). Nunca pedimos a sua chave privada — esta página só lê dados públicos da rede.</p>
+            <label class="flabel" for="addrInput">Carteira</label>
+            <input class="addr-input" id="addrInput" type="text" spellcheck="false" autocomplete="off"
+              value="0xADCbE6B3d8c8a8CD1BDbE5686Ec0cc48012518fC" />
+            <button class="verify-btn" id="verifyBtn" type="button">Verificar no contrato</button>
+            <div class="examples">
+              <p>Consultas rápidas (rede de teste):</p>
+              <div class="chips" id="chips"></div>
+            </div>
+          </div>
+          <div class="panel" id="resultPanel" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <!-- 4 · PROVA / NÃO PROVA -->
+      <section aria-labelledby="s4">
+        <div class="sec-head"><span class="sec-num">4</span><h2 id="s4">O que o registro prova — e o que ele não prova</h2></div>
+        <p class="sec-note">A regra de honestidade desta página: mostrar a evidência sem prometer além dela.</p>
+        <div class="proof-grid">
+          <div class="proof yes">
+            <h3><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>O registro na blockchain prova</h3>
+            <ul>
+              <li>Quantas cotas (tokens) esta carteira tem neste contrato.</li>
+              <li>Cada movimento: emissão, transferência, bloqueio e resgate, com data, bloco e transação.</li>
+              <li>Que o saldo bate com a soma dos movimentos registrados.</li>
+              <li>Quanto custou cada movimento na rede (o gas) e quem pagou — está no recibo de cada transação.</li>
+            </ul>
+          </div>
+          <div class="proof no">
+            <h3><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>O registro NÃO prova</h3>
+            <ul>
+              <li>Que houve um pagamento em dinheiro por trás de uma emissão.</li>
+              <li>Que os ativos de lastro do fundo foram auditados.</li>
+              <li>Quanto o fundo cobrou de taxas embutidas no preço da cota — isso não aparece em nenhum registro da rede, só no documento do fundo.</li>
+              <li>Os seus direitos jurídicos — esses estão no documento do fundo, fora da rede.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5 · DADOS TÉCNICOS -->
+      <section aria-labelledby="s5">
+        <div class="sec-head"><span class="sec-num">5</span><h2 id="s5">Dados técnicos do contrato</h2></div>
+        <p class="sec-note">A ficha do contrato conectado a esta página. Qualquer pessoa pode conferir os mesmos dados no explorador público — a página não é a única fonte.</p>
+        <div class="tech">
+          <table>
+            <tr><th scope="row">Rede de teste</th><td>Sepolia</td></tr>
+            <tr><th scope="row">Chain ID</th><td><span class="mono">11155111</span></td></tr>
+            <tr><th scope="row">Contrato (ERC-20)</th><td><a href="https://sepolia.etherscan.io/address/0x4aA07b162a745c32f675fEa8b8455F1CE3b30338" target="_blank" rel="noopener"><span class="mono">0x4aA07b162a745c32f675fEa8b8455F1CE3b30338</span></a></td></tr>
+            <tr><th scope="row">Versão conectada</th><td><strong>v2</strong> — a v3 (que adiciona a promessa gravada na rede) entra trocando o endereço do contrato na configuração da página; nenhuma outra mudança é necessária.</td></tr>
+            <tr><th scope="row">Nome / símbolo</th><td>VerifiqueSuaCota · <span class="mono">COTA</span> <span id="techName"></span></td></tr>
+            <tr><th scope="row">Decimais</th><td>6 — um saldo bruto de <span class="mono">1000000</span> representa <strong>1 cota</strong> na tela</td></tr>
+            <tr><th scope="row">Bloco inicial</th><td><span class="mono">12227594</span> (implantação do contrato, 27 nov 2026 — a leitura de eventos começa aqui)</td></tr>
+            <tr><th scope="row">Cotas emitidas</th><td><span id="techSupply">lendo da rede…</span></td></tr>
+            <tr><th scope="row">Leitura</th><td>RPC público (JSON-RPC, sem chave e sem cadastro): saldos por <span class="mono">eth_call</span>, movimentos por <span class="mono">eth_getLogs</span> e custo de cada movimento pelo recibo (<span class="mono">eth_getTransactionReceipt</span>)</td></tr>
+            <tr><th scope="row">Explorador</th><td><a href="https://sepolia.etherscan.io" target="_blank" rel="noopener">sepolia.etherscan.io</a> — qualquer pessoa pode conferir a mesma evidência lá</td></tr>
+          </table>
+        </div>
+      </section>
+
+      <footer>
+        <p><strong>Saldos e movimentos são reais:</strong> lidos ao vivo do contrato publicado na rede de teste Sepolia (dinheiro de mentira, como toda rede de teste). O <strong>preço declarado</strong> da cota é um dado externo de exemplo — o contrato não guarda preço — e serve apenas para traduzir as cotas em reais na tela.</p>
+        <p>«Verifique sua cota» · Desafio 5 — ¿Qué es mi cuota? · Glina / Insper / USP</p>
+      </footer>
+
+    </div>
+
+    <script>
+      /* =====================================================================
+         CONFIGURAÇÃO DA CONEXÃO
+         Para apontar a página ao contrato v3 quando ele for implantado,
+         troque apenas CONTRACT (endereço novo) e DEPLOY_BLOCK (bloco da
+         implantação da v3). Todo o resto da página funciona igual: a v3 tem
+         as mesmas funções da v2, mais o registro de promessa (prometido).
+         ===================================================================== */
+      var CONFIG = {
+        CHAIN_ID: 11155111,
+        NETWORK_NAME: "Sepolia",
+        RPC_URLS: [
+          "https://sepolia.gateway.tenderly.co",
+          "https://ethereum-sepolia-rpc.publicnode.com"
+        ],
+        CONTRACT: "0x4aA07b162a745c32f675fEa8b8455F1CE3b30338",
+        CONTRACT_VERSION: "v2",
+        DEPLOY_BLOCK: 12227594,
+        EXPLORER: "https://sepolia.etherscan.io",
+        LOG_CHUNK: 400000
+      };
+
+      /* Dados externos de exemplo (o contrato NÃO guarda preço):
+         preço declarado de hoje e câmbio usados só para mostrar valores
+         em reais. A origem e a data ficam visíveis na tela. */
+      var DECLARED_PRICE = 12.47;      /* R$ por cota — valor de exemplo do fundo */
+      var DECLARED_PRICE_DATE = "28 nov 2026";
+      var ETH_BRL = 18500;             /* câmbio de exemplo, só p/ converter o gas */
+      var ADMIN_FEE_YEAR = 0.02;       /* taxa de administração de exemplo: 2% ao ano */
+      var DEFAULT_PAID_PRICE = 11.90;  /* pré-preenche "quanto você pagou" (editável) */
+
+      var DECIMALS = 6;
+      var UNIT = Math.pow(10, DECIMALS);
+      var ZERO_ADDR = "0x0000000000000000000000000000000000000000";
+      var TEST_WALLET = "0xADCbE6B3d8c8a8CD1BDbE5686Ec0cc48012518fC";
+      var EMPTY_WALLET = "0x000000000000000000000000000000000000dEaD";
+
+      /* Assinaturas (tópicos de evento e seletores) do contrato */
+      var TOPIC = {
+        Transfer:    "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+        Bloqueio:    "0x87aae8d24cf87eb989705e9a7aed3e8aa714644d6a07b5eda0f360945a77c8cf",
+        Desbloqueio: "0xef0a4806cbf194bb1920c6b4770dc0780cb3e80f421621171b645b78d2e50edb",
+        Resgate:     "0xfc0585d5b2d54ae1709e0cad5cb3623c0d4af5f082d7d7c2e82a7ed2f04bea87",
+        Promessa:    "0x3ccdc99a2b928470c36b21d944fdf9bcab904a194580a936bc6487f714d10c6e"
+      };
+      var SEL = {
+        balanceOf: "0x70a08231",
+        bloqueado: "0x226cda83",
+        prometido: "0x639be58d",
+        totalSupply: "0x18160ddd",
+        owner: "0x8da5cb5b"
+      };
+
+      function fmt(n) { return n.toLocaleString("pt-BR"); }
+      function fmtCotas(n) {
+        return n.toLocaleString("pt-BR", { maximumFractionDigits: 6 });
+      }
+      function fmtR$(v) { return "R$ " + v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+      function shortAddr(a) { return a.slice(0, 6) + "…" + a.slice(-4); }
+      function padAddr(a) { return "000000000000000000000000" + a.replace(/^0x/i, "").toLowerCase(); }
+      function topicAddr(t) { return ("0x" + t.slice(-40)).toLowerCase(); }
+      function hexToInt(h) { return parseInt(h, 16); }
+      function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+
+      var MONTHS_PT = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+      function dateLabel(d) { return d.getDate() + " " + MONTHS_PT[d.getMonth()]; }
+      function dateTimeLabel(ts) {
+        var d = new Date(ts * 1000);
+        var hh = String(d.getHours()).padStart(2, "0"), mm = String(d.getMinutes()).padStart(2, "0");
+        return d.getDate() + " " + MONTHS_PT[d.getMonth()] + " " + d.getFullYear() + " · " + hh + ":" + mm;
+      }
+
+      var ICONS = {
+        in:  '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v14m0 0 5-5m-5 5-5-5"/><path d="M4 21h16"/></svg>',
+        out: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17V3m0 0 5 5m-5-5L7 8"/><path d="M4 21h16"/></svg>',
+        lock:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+        unlock:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.7-1.5"/></svg>',
+        burn:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 3-2 4.5-2 7a4 4 0 0 0 8 0c0-1-.5-2-1-3 2 1 4 3.2 4 6a7 7 0 0 1-14 0c0-4 3.5-6 5-10z"/></svg>',
+        promise:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
+      };
+
+      /* ---------- Ciclo de vida ---------- */
+      var CYCLE = [
+        {
+          n: "Passo 1", t: "Emissão", icon: "in",
+          title: "A cota nasce: emissão",
+          text: "O administrador do fundo cria cotas novas e o contrato as entrega a uma carteira. No registro, isso aparece como uma transferência que sai do endereço zero — o endereço de ninguém, de onde os tokens «nascem».",
+          phrase: "«Você recebeu 100 cotas emitidas neste contrato.»",
+          event: "Transfer", detail: "de 0x0000…0000 (endereço zero) para a sua carteira"
+        },
+        {
+          n: "Passo 2", t: "Transferência", icon: "out",
+          title: "A cota muda de mãos: transferência",
+          text: "O dono pode enviar suas cotas para outra carteira. O saldo de quem envia diminui e o de quem recebe aumenta, na mesma transação. Ninguém pode mover as cotas de uma carteira sem a chave dela.",
+          phrase: "«Você enviou 50 cotas para a carteira 0x3a9B…77c1.»",
+          event: "Transfer", detail: "da sua carteira para outra carteira"
+        },
+        {
+          n: "Passo 3", t: "Bloqueio", icon: "lock",
+          title: "A cota trava: bloqueio",
+          text: "Em situações previstas no documento do fundo (por exemplo, uma ordem judicial ou uma verificação pendente), o administrador pode bloquear cotas: elas continuam sendo suas e visíveis, mas não podem ser movidas até o desbloqueio. O ERC-20 comum não tem esse evento — o contrato tem eventos próprios para isso.",
+          phrase: "«200 cotas desta carteira foram bloqueadas. Elas continuam suas, mas não podem ser movidas por enquanto.»",
+          event: "Bloqueio", detail: "evento próprio do contrato (não faz parte do ERC-20 básico); o desbloqueio tem o seu próprio evento, Desbloqueio"
+        },
+        {
+          n: "Passo 4", t: "Resgate", icon: "burn",
+          title: "A cota sai de circulação: resgate",
+          text: "Ao resgatar, o investidor devolve as cotas ao fundo e recebe o valor correspondente fora da rede. No registro, os tokens são enviados ao endereço zero e deixam de existir: é a «queima» (burn). O pagamento em dinheiro acontece fora da blockchain — o registro sozinho não o prova.",
+          phrase: "«Você resgatou 80 cotas. Elas foram devolvidas e queimadas neste contrato.»",
+          event: "Transfer + Resgate", detail: "da sua carteira para 0x0000…0000 (endereço zero), com o evento próprio Resgate na mesma transação"
+        }
+      ];
+
+      var stepsEl = document.getElementById("cycleSteps");
+      var panelEl = document.getElementById("stepPanel");
+
+      function renderStep(i) {
+        var s = CYCLE[i];
+        var btns = stepsEl.children;
+        for (var j = 0; j < btns.length; j++) btns[j].setAttribute("aria-selected", j === i ? "true" : "false");
+        panelEl.innerHTML =
+          "<h3>" + s.title + "</h3>" +
+          "<p>" + s.text + "</p>" +
+          '<div class="phrase"><span>Na tela do investidor</span>' + s.phrase + "</div>" +
+          '<p class="event-line">Evento no contrato: <span class="mono">' + s.event + "</span> — " + s.detail + "</p>";
+      }
+      CYCLE.forEach(function (s, i) {
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "step-btn"; b.setAttribute("role", "tab");
+        b.innerHTML = '<span class="n">' + s.n + '</span><span class="t">' + ICONS[s.icon].replace(/13/g, "17") + s.t + "</span>";
+        b.addEventListener("click", function () { renderStep(i); });
+        stepsEl.appendChild(b);
+      });
+      renderStep(0);
+
+      /* =====================================================================
+         CONEXÃO COM A REDE — JSON-RPC público, só leitura.
+         Cada chamada tenta os RPCs da configuração, na ordem.
+         ===================================================================== */
+      var rpcId = 0;
+      function rpcCall(url, method, params) {
+        return fetch(url, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ jsonrpc: "2.0", id: ++rpcId, method: method, params: params })
+        }).then(function (r) {
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          return r.json();
+        }).then(function (j) {
+          if (j.error) { var e = new Error(j.error.message || "erro RPC"); e.rpcError = j.error; throw e; }
+          return j.result;
+        });
+      }
+      function rpc(method, params) {
+        var chain = Promise.reject(new Error("sem tentativa"));
+        CONFIG.RPC_URLS.forEach(function (url) {
+          chain = chain.catch(function () { return rpcCall(url, method, params); });
+        });
+        return chain;
+      }
+      function ethCall(data) {
+        return rpc("eth_call", [{ to: CONFIG.CONTRACT, data: data }, "latest"]);
+      }
+      function callAddr(selector, addr) {
+        return ethCall(selector + padAddr(addr)).then(function (h) { return BigInt(h); });
+      }
+      function callUint(selector) {
+        return ethCall(selector).then(function (h) { return BigInt(h); });
+      }
+
+      /* Logs da carteira, do bloco de implantação até hoje, em faixas. */
+      function getLogsFor(addr, latestBlock) {
+        var w = "0x" + padAddr(addr);
+        var filters = [
+          [TOPIC.Transfer, w, null],
+          [TOPIC.Transfer, null, w],
+          [TOPIC.Bloqueio, w],
+          [TOPIC.Desbloqueio, w],
+          [TOPIC.Resgate, w],
+          [TOPIC.Promessa, w]
+        ];
+        var jobs = [];
+        filters.forEach(function (topics) {
+          for (var from = CONFIG.DEPLOY_BLOCK; from <= latestBlock; from += CONFIG.LOG_CHUNK) {
+            var to = Math.min(from + CONFIG.LOG_CHUNK - 1, latestBlock);
+            jobs.push(rpc("eth_getLogs", [{
+              address: CONFIG.CONTRACT, topics: topics,
+              fromBlock: "0x" + from.toString(16), toBlock: "0x" + to.toString(16)
+            }]));
+          }
+        });
+        return Promise.all(jobs).then(function (parts) {
+          var seen = {}, out = [];
+          parts.forEach(function (logs) {
+            logs.forEach(function (l) {
+              var key = l.transactionHash + ":" + l.logIndex;
+              if (!seen[key]) { seen[key] = 1; out.push(l); }
+            });
+          });
+          out.sort(function (a, b) {
+            var d = hexToInt(a.blockNumber) - hexToInt(b.blockNumber);
+            return d !== 0 ? d : hexToInt(a.logIndex) - hexToInt(b.logIndex);
+          });
+          return out;
+        });
+      }
+
+      /* Recibos (gas) e carimbos de tempo, uma vez por transação/bloco. */
+      function enrich(logs) {
+        var txs = {}, blocks = {};
+        logs.forEach(function (l) {
+          txs[l.transactionHash] = 1;
+          if (!l.blockTimestamp) blocks[l.blockNumber] = 1;
+        });
+        var receipts = {}, times = {};
+        var jobs = [];
+        Object.keys(txs).forEach(function (tx) {
+          jobs.push(rpc("eth_getTransactionReceipt", [tx]).then(function (rc) { receipts[tx] = rc; }));
+        });
+        Object.keys(blocks).forEach(function (bn) {
+          jobs.push(rpc("eth_getBlockByNumber", [bn, false]).then(function (b) {
+            if (b) times[bn] = hexToInt(b.timestamp);
+          }));
+        });
+        return Promise.all(jobs).then(function () {
+          logs.forEach(function (l) {
+            l._ts = l.blockTimestamp ? hexToInt(l.blockTimestamp) : (times[l.blockNumber] || 0);
+            l._receipt = receipts[l.transactionHash] || null;
+          });
+          return logs;
+        });
+      }
+
+      /* Converte os logs brutos em movimentos legíveis da carteira. */
+      function toMovements(logs, addr) {
+        var me = addr.toLowerCase();
+        var moves = [];
+        var burnedTxs = {};
+        logs.forEach(function (l) {
+          if (l.topics[0] === TOPIC.Transfer && topicAddr(l.topics[2]) === ZERO_ADDR) burnedTxs[l.transactionHash] = 1;
+        });
+        logs.forEach(function (l) {
+          var t0 = l.topics[0];
+          var amount = BigInt(l.data) / BigInt(UNIT);
+          var amountNum = Number(BigInt(l.data)) / UNIT;
+          var m = {
+            block: hexToInt(l.blockNumber), logIndex: hexToInt(l.logIndex),
+            tx: l.transactionHash, ts: l._ts, receipt: l._receipt, raw: l
+          };
+          if (t0 === TOPIC.Transfer) {
+            var from = topicAddr(l.topics[1]), to = topicAddr(l.topics[2]);
+            m.event = "Transfer"; m.amount = amountNum;
+            if (from === ZERO_ADDR) { m.kind = "in"; m.phrase = "Você recebeu " + fmtCotas(amountNum) + " cotas emitidas neste contrato."; }
+            else if (to === ZERO_ADDR) { m.kind = "burn"; m.phrase = "Você resgatou " + fmtCotas(amountNum) + " cotas. Elas foram devolvidas e queimadas neste contrato."; }
+            else if (from === me) { m.kind = "out"; m.phrase = "Você enviou " + fmtCotas(amountNum) + " cotas para a carteira " + shortAddr(to) + "."; }
+            else { m.kind = "in"; m.phrase = "Você recebeu " + fmtCotas(amountNum) + " cotas da carteira " + shortAddr(from) + "."; }
+          } else if (t0 === TOPIC.Bloqueio) {
+            m.kind = "lock"; m.event = "Bloqueio"; m.amount = amountNum;
+            m.phrase = fmtCotas(amountNum) + " cotas desta carteira foram bloqueadas. Elas continuam suas, mas não podem ser movidas por enquanto.";
+          } else if (t0 === TOPIC.Desbloqueio) {
+            m.kind = "unlock"; m.event = "Desbloqueio"; m.amount = amountNum;
+            m.phrase = fmtCotas(amountNum) + " cotas desta carteira foram desbloqueadas e voltaram a poder ser movidas.";
+          } else if (t0 === TOPIC.Resgate) {
+            if (burnedTxs[l.transactionHash]) return; /* a queima já conta a história */
+            m.kind = "burn"; m.event = "Resgate"; m.amount = amountNum;
+            m.phrase = "Você resgatou " + fmtCotas(amountNum) + " cotas deste contrato.";
+          } else if (t0 === TOPIC.Promessa) {
+            m.kind = "promise"; m.event = "Promessa"; m.amount = amountNum;
+            m.phrase = "A emissora registrou na rede uma promessa de " + fmtCotas(amountNum) + " cotas para esta carteira.";
+          } else {
+            return;
+          }
+          moves.push(m);
+        });
+        return moves;
+      }
+
+      function gasOf(m) {
+        if (!m.receipt) return null;
+        var used = BigInt(m.receipt.gasUsed);
+        var price = BigInt(m.receipt.effectiveGasPrice || "0x0");
+        var feeWei = used * price;
+        return {
+          used: Number(used), gwei: Number(price) / 1e9,
+          eth: Number(feeWei) / 1e18, from: (m.receipt.from || "").toLowerCase()
+        };
+      }
+      function payerLabel(g, addr, owner) {
+        if (!g) return "";
+        if (g.from === addr.toLowerCase()) return "você";
+        if (owner && g.from === owner) return "a emissora";
+        return shortAddr(g.from);
+      }
+
+      /* =====================================================================
+         HISTÓRICO DO PREÇO DECLARADO (dado externo de exemplo, 90 dias).
+         A rede guarda as cotas; o preço no tempo vem de fora do contrato.
+         A série termina hoje, no preço declarado atual.
+         ===================================================================== */
+      function priceHistory() {
+        var seed = 987654321;
+        function rnd() { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
+        var pts = [], p = DECLARED_PRICE * 0.876, today = new Date(); today.setHours(0, 0, 0, 0);
+        for (var i = 90; i >= 0; i--) {
+          pts.push({ date: new Date(today.getTime() - i * 86400000), price: p });
+          p = p * (1 + (rnd() - 0.455) * 0.012);
+        }
+        var gap = DECLARED_PRICE - pts[pts.length - 1].price;
+        pts.forEach(function (pt, i) { pt.price = Math.round((pt.price + gap * (i / (pts.length - 1))) * 100) / 100; });
+        return pts;
+      }
+      var PRICE_HISTORY = priceHistory();
+
+      /* Saldo da carteira ao fim de cada dia (reconstruído dos movimentos). */
+      function balanceAt(date, movesAsc) {
+        var end = date.getTime() / 1000 + 86399;
+        var bal = 0;
+        movesAsc.forEach(function (m) {
+          if (m.ts > end) return;
+          if (m.event !== "Transfer") return;
+          var raw = m.raw, from = topicAddr(raw.topics[1]), to = topicAddr(raw.topics[2]);
+          var v = Number(BigInt(raw.data)) / UNIT;
+          if (to !== ZERO_ADDR && from === ZERO_ADDR) bal += v;
+          else if (from !== ZERO_ADDR && to === ZERO_ADDR) bal -= v;
+          else if (to === currentAddr.toLowerCase()) bal += v;
+          else if (from === currentAddr.toLowerCase()) bal -= v;
+        });
+        return bal;
+      }
+
+      /* =====================================================================
+         RENDERIZAÇÃO DO RESULTADO
+         ===================================================================== */
+      var resultEl = document.getElementById("resultPanel");
+      var inputEl = document.getElementById("addrInput");
+      var verifyBtn = document.getElementById("verifyBtn");
+      var currentAddr = TEST_WALLET;
+      var currentData = null;   /* { balance, locked, promised|null, owner, moves[] } */
+      var docState = { paidPrice: DEFAULT_PAID_PRICE, docCotas: null };
+      var chartDays = 30;
+
+      var CHECK_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+      var X_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+      var INFO_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>';
+
+      function evidenceHTML(m, addr) {
+        var g = gasOf(m);
+        var rows =
+          '<div class="row"><span>rede</span><span>' + CONFIG.NETWORK_NAME + ' (chainId ' + CONFIG.CHAIN_ID + ')</span></div>' +
+          '<div class="row"><span>contrato</span><span>' + CONFIG.CONTRACT + '</span></div>' +
+          '<div class="row"><span>evento</span><span>' + m.event + '</span></div>' +
+          '<div class="row"><span>carteira</span><span>' + addr + '</span></div>' +
+          '<div class="row"><span>bloco</span><span>' + fmt(m.block) + ' · log #' + m.logIndex + '</span></div>';
+        if (g) {
+          rows += '<div class="row"><span>gas usado</span><span>' + fmt(g.used) + ' unidades · ' + g.gwei.toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + ' gwei</span></div>' +
+            '<div class="row"><span>custo da rede</span><span>' + g.eth.toFixed(6) + ' ETH ≈ ' + fmtR$(g.eth * ETH_BRL) + ' · pago por ' + payerLabel(g, addr, currentData ? currentData.owner : null) + '</span></div>' +
+            '<div class="row"><span>quem enviou</span><span>' + m.receipt.from + '</span></div>';
+        }
+        rows += '<div class="row"><span>transação</span><span><a href="' + CONFIG.EXPLORER + '/tx/' + m.tx + '" target="_blank" rel="noopener">' + m.tx.slice(0, 18) + '…' + m.tx.slice(-8) + '</a></span></div>';
+        return '<details class="evidence"><summary>Ver evidência técnica</summary><div class="ev-body">' + rows + '</div></details>';
+      }
+
+      function timelineHTML(movesDesc, addr) {
+        if (!movesDesc.length) return "";
+        var items = movesDesc.map(function (m) {
+          var g = gasOf(m);
+          var cls = m.kind === "in" ? "" : m.kind;
+          return '<li class="tl-item"><span class="tl-dot ' + cls + '">' + (ICONS[m.kind] || ICONS.in) + '</span>' +
+            '<p class="tl-phrase">' + m.phrase + '</p>' +
+            '<p class="tl-meta">' + (m.ts ? dateTimeLabel(m.ts) : "data indisponível") + ' · bloco ' + fmt(m.block) +
+            (g ? ' · custo da rede: ' + g.eth.toFixed(6) + ' ETH ≈ ' + fmtR$(g.eth * ETH_BRL) + ' (pago por ' + payerLabel(g, addr, currentData.owner) + ')' : '') + '</p>' +
+            evidenceHTML(m, addr) + '</li>';
+        }).join("");
+        return '<p class="timeline-title">Linha do tempo da carteira</p><ol class="timeline">' + items + "</ol>";
+      }
+
+      function docFormHTML(d) {
+        var docCotas = docState.docCotas === null ? d.balance : docState.docCotas;
+        return '<p class="block-title">Os seus números, do seu documento</p>' +
+          '<div class="docform">' +
+          '<label><span>Quanto você pagou por cota (R$)</span><input class="mini-input" id="paidPrice" type="text" inputmode="decimal" value="' + String(docState.paidPrice).replace(".", ",") + '"></label>' +
+          '<label><span>Cotas que o seu documento promete</span><input class="mini-input" id="docCotas" type="text" inputmode="decimal" value="' + String(docCotas).replace(".", ",") + '"></label>' +
+          '<label><span>Preço declarado de hoje (R$/cota)</span><input class="mini-input" id="declaredPrice" type="text" inputmode="decimal" value="' + String(DECLARED_PRICE).replace(".", ",") + '"></label>' +
+          '</div>';
+      }
+
+      function compareHTML(d) {
+        var docCotas = docState.docCotas === null ? d.balance : docState.docCotas;
+        var promisedRow = d.promised === null
+          ? '<div class="cmp-row"><div class="ck">Prometido na rede<span class="cd">O que a emissora gravou no contrato sobre esta carteira</span></div><div class="cv na">Este contrato (v2) ainda não grava promessas — esse registro entra com a v3</div></div>'
+          : '<div class="cmp-row"><div class="ck">Prometido na rede<span class="cd">Gravado pela emissora no contrato, com data e transação próprias</span></div><div class="cv">' + fmtCotas(d.promised) + ' cotas</div></div>';
+        var verdict;
+        var docOk = Math.abs(docCotas - d.balance) < 1e-9;
+        var promOk = d.promised === null ? null : Math.abs(d.promised - d.balance) < 1e-9;
+        if (docOk && promOk !== false) {
+          verdict = '<div class="checkline ok">' + CHECK_SVG + '<div><strong>Confere.</strong> O saldo real da carteira bate com ' + (d.promised === null ? 'o que o seu documento promete.' : 'a promessa gravada na rede e com o seu documento.') + '</div></div>';
+        } else {
+          var parts = [];
+          if (!docOk) parts.push('o seu documento promete ' + fmtCotas(docCotas) + ' cotas, mas a carteira tem ' + fmtCotas(d.balance));
+          if (promOk === false) parts.push('a promessa gravada na rede é de ' + fmtCotas(d.promised) + ' cotas, mas a carteira tem ' + fmtCotas(d.balance));
+          verdict = '<div class="checkline bad">' + X_SVG + '<div><strong>Divergência encontrada:</strong> ' + parts.join('; ') + '. Guarde esta tela: ela é a sua evidência.</div></div>';
+        }
+        return '<p class="block-title">Prometido × documento × saldo real</p>' +
+          '<div class="cmp">' + promisedRow +
+          '<div class="cmp-row"><div class="ck">O seu documento<span class="cd">O que você digita acima, do papel ou do aplicativo onde comprou</span></div><div class="cv">' + fmtCotas(docCotas) + ' cotas</div></div>' +
+          '<div class="cmp-row"><div class="ck">Saldo real na rede<span class="cd">Lido agora do contrato, sem intermediário</span></div><div class="cv">' + fmtCotas(d.balance) + ' cotas</div></div>' +
+          '</div>' + verdict;
+      }
+
+      function gainHTML(d) {
+        var basis = docState.paidPrice * d.balance;
+        var value = d.balance * DECLARED_PRICE;
+        var diff = value - basis;
+        var pct = basis ? (diff / basis) * 100 : 0;
+        var cls = diff >= 0 ? "delta-up" : "delta-down";
+        var sign = diff >= 0 ? "+" : "−";
+        return '<p class="block-title">O seu dinheiro: quanto tinha e quanto tem</p>' +
+          '<div class="phrase"><span>Em palavras simples</span>Você colocou ' + fmtR$(basis) + ' neste fundo. Hoje, esse dinheiro vale ' + fmtR$(value) + ': você está ' + (diff >= 0 ? 'ganhando ' : 'perdendo ') + fmtR$(Math.abs(diff)) + ' (' + Math.abs(pct).toFixed(1).replace(".", ",") + '%).</div>' +
+          '<div class="balance-row">' +
+          '<div class="stat"><div class="k">Você pagou</div><div class="v" style="font-size:1.35rem;padding-top:4px;">' + fmtR$(basis) + '</div><div class="d">Pelas ' + fmtCotas(d.balance) + ' cotas de hoje, a ' + fmtR$(docState.paidPrice) + ' cada uma (dado do seu documento)</div></div>' +
+          '<div class="stat"><div class="k">Vale hoje</div><div class="v" style="font-size:1.35rem;padding-top:4px;">' + fmtR$(value) + '</div><div class="d">Ao preço declarado de hoje: ' + fmtR$(DECLARED_PRICE) + ' por cota</div></div>' +
+          '<div class="stat"><div class="k">Ganho / perda</div><div class="v ' + cls + '" style="font-size:1.35rem;padding-top:4px;">' + sign + fmtR$(Math.abs(diff)) + '</div><div class="d">' + sign + Math.abs(pct).toFixed(1).replace(".", ",") + '% sobre o que você pagou — depende do preço declarado, não é um fato da rede</div></div>' +
+          '</div>' +
+          '<p class="chart-note">Diferente de uma poupança no banco, aqui <strong>não há juros fixos nem ganho garantido</strong>: o valor varia com os ativos do fundo e com o preço declarado, que pode mudar.</p>';
+      }
+
+      function chartHTML(d) {
+        var movesAsc = d.moves.slice();
+        var pts = PRICE_HISTORY.slice(-(chartDays + 1));
+        var vals = pts.map(function (pt) { return pt.price * balanceAt(pt.date, movesAsc); });
+        var basis = docState.paidPrice * d.balance;
+        var W = 640, H = 216, padT = 18, padB = 24, padX = 8;
+        var all = vals.concat([basis]);
+        var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all);
+        var pad = (hi - lo) * 0.18 || 1; lo -= pad; hi += pad;
+        function X(i) { return padX + (W - padX * 2) * i / (vals.length - 1); }
+        function Y(v) { return padT + (H - padT - padB) * (1 - (v - lo) / (hi - lo)); }
+        var line = vals.map(function (v, i) { return (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(v).toFixed(1); }).join(" ");
+        var area = line + " L" + X(vals.length - 1).toFixed(1) + " " + (H - padB) + " L" + X(0).toFixed(1) + " " + (H - padB) + " Z";
+        var first = pts[0], last = pts[pts.length - 1];
+        var dVal = vals[vals.length - 1] - vals[0];
+        var dPct = vals[0] ? (vals[vals.length - 1] / vals[0] - 1) * 100 : 0;
+        var cls = dVal >= 0 ? "delta-up" : "delta-down";
+        var sign = dVal >= 0 ? "+" : "−";
+        var seg = [7, 30, 90].map(function (dd) {
+          return '<button type="button" class="seg-btn" data-days="' + dd + '" aria-pressed="' + (chartDays === dd) + '">' + dd + ' dias</button>';
+        }).join("");
+        var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Gráfica do valor da posição nos últimos ' + chartDays + ' dias">' +
+          '<path d="' + area + '" fill="var(--accent)" opacity="0.12"></path>' +
+          '<line x1="' + padX + '" y1="' + Y(basis).toFixed(1) + '" x2="' + (W - padX) + '" y2="' + Y(basis).toFixed(1) + '" stroke="var(--ink-3)" stroke-width="1.5" stroke-dasharray="5 4"></line>' +
+          '<path d="' + line + '" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"></path>' +
+          '<circle cx="' + X(vals.length - 1).toFixed(1) + '" cy="' + Y(vals[vals.length - 1]).toFixed(1) + '" r="4" fill="var(--accent)"></circle>' +
+          '<text x="' + padX + '" y="12">' + fmtR$(hi - pad) + '</text>' +
+          '<text x="' + padX + '" y="' + (H - padB - 4) + '">' + fmtR$(lo + pad) + '</text>' +
+          '<text x="' + (W - padX) + '" y="12" text-anchor="end">você pagou: ' + fmtR$(basis) + '</text>' +
+          '<text x="' + padX + '" y="' + H + '">' + dateLabel(first.date) + '</text>' +
+          '<text x="' + (W - padX) + '" y="' + H + '" text-anchor="end">' + dateLabel(last.date) + ' (hoje)</text>' +
+          '</svg>';
+        return '<div class="chart-head"><p class="block-title">O valor da sua posição no tempo</p>' +
+          '<div class="seg" role="group" aria-label="Período da gráfica">' + seg + '</div></div>' +
+          '<div class="chart-box">' + svg + '</div>' +
+          '<p class="chart-delta">Nos últimos ' + chartDays + ' dias: <strong class="' + cls + '">' + sign + fmtR$(Math.abs(dVal)) + (vals[0] ? ' (' + sign + Math.abs(dPct).toFixed(1).replace(".", ",") + '%)' : '') + '</strong></p>' +
+          '<p class="chart-note">As cotas de cada dia são reconstruídas dos movimentos reais da rede; o preço de cada dia é o histórico do preço declarado (nesta demonstração, uma série de exemplo que termina no preço de hoje). A gráfica mostra o passado — não promete o futuro, e o preço declarado não é um fato verificado na rede.</p>';
+      }
+
+      function costsHTML(d, addr) {
+        if (!d.moves.length) return "";
+        var own = 0, ownEth = 0, ownCount = 0, fund = 0;
+        var seenTx = {};
+        d.moves.forEach(function (m) {
+          if (seenTx[m.tx]) return; seenTx[m.tx] = 1;
+          var g = gasOf(m); if (!g) return;
+          if (g.from === addr.toLowerCase()) { own += g.eth * ETH_BRL; ownEth += g.eth; ownCount++; }
+          else { fund += g.eth * ETH_BRL; }
+        });
+        var fee = d.balance > 0 ? (d.balance * DECLARED_PRICE) * ADMIN_FEE_YEAR * 30 / 365 : 0;
+        var rows = "";
+        rows += '<div class="cost-row"><div class="ck">Gas pago por você<span class="cd">' + ownCount + (ownCount === 1 ? ' movimentação sua' : ' movimentações suas') + ' (transferir, resgatar), lido do recibo de cada transação: ' + ownEth.toFixed(6) + ' ETH no total. O detalhe de cada uma está na evidência da linha do tempo.</span></div><div class="cv">' + fmtR$(own) + '</div></div>';
+        if (d.balance > 0) {
+          rows += '<div class="cost-row"><div class="ck">Taxa de administração do fundo<span class="cd">2% ao ano (exemplo), descontada <strong>dentro do preço da cota</strong>. Ela nunca sai da sua conta de forma visível: simplesmente faz o preço render menos. Estimativa dos últimos 30 dias sobre o seu saldo.</span></div><div class="cv">' + fmtR$(fee) + '</div></div>';
+        }
+        rows += '<div class="cost-row total"><div class="ck">Total de custos no período</div><div class="cv">' + fmtR$(own + fee) + '</div></div>';
+        var note = fund > 0
+          ? '<p class="costs-note">Nos movimentos pagos por outra carteira (emissão, bloqueio, promessa), o gas foi de ' + fmtR$(fund) + ' e não entra no seu total: quem envia a transação é quem paga. Valores de gas convertidos a um câmbio de exemplo de ' + fmtR$(ETH_BRL) + ' por ETH (rede de teste: o gas aqui não custa dinheiro de verdade).</p>'
+          : '<p class="costs-note">Valores de gas convertidos a um câmbio de exemplo de ' + fmtR$(ETH_BRL) + ' por ETH (rede de teste: o gas aqui não custa dinheiro de verdade). Quem envia cada transação é quem paga o gas dela.</p>';
+        return '<p class="block-title">Custos que você não vê na tela do fundo</p><div class="costs">' + rows + '</div>' + note;
+      }
+
+      function renderResult(addr) {
+        var d = currentData;
+        if (!d) return;
+        var available = d.balance - d.locked;
+        var rebuilt = 0;
+        d.movesAsc.forEach(function (m) {
+          if (m.event !== "Transfer") return;
+          var from = topicAddr(m.raw.topics[1]), to = topicAddr(m.raw.topics[2]);
+          if (from === ZERO_ADDR) rebuilt += m.amount;
+          else if (to === ZERO_ADDR) rebuilt -= m.amount;
+          else if (to === addr.toLowerCase()) rebuilt += m.amount;
+          else if (from === addr.toLowerCase()) rebuilt -= m.amount;
+        });
+        var check = Math.abs(rebuilt - d.balance) < 1e-9
+          ? '<div class="checkline ok">' + CHECK_SVG + '<div><strong>Conferência aprovada.</strong> O saldo lido do contrato (' + fmtCotas(d.balance) + ' cotas) coincide com o saldo reconstruído somando os eventos da linha do tempo (' + fmtCotas(rebuilt) + ' cotas).</div></div>'
+          : '<div class="checkline bad">' + X_SVG + '<div><strong>Divergência encontrada</strong> entre o saldo do contrato (' + fmtCotas(d.balance) + ' cotas) e o reconstruído dos eventos (' + fmtCotas(rebuilt) + ' cotas). Pode haver movimentos anteriores ao bloco inicial da leitura.</div></div>';
+
+        var main = "";
+        if (d.balance === 0 && d.moves.length === 0) {
+          main = '<div class="state-card zero"><strong>Saldo zero — e isto é uma resposta válida.</strong>' +
+            '<p>Esta carteira não tem cotas neste contrato e nenhum movimento foi encontrado na rede. «Zero» é diferente de «erro»: a consulta funcionou, a resposta é que não há nada aqui.</p></div>';
+          resultEl.innerHTML = main;
+          return;
+        }
+        if (d.balance === 0 && d.moves.length > 0) {
+          main = '<div class="balance-row">' +
+            '<div class="stat"><div class="k">Saldo atual</div><div class="v">0 <small>cotas</small></div><div class="d">Saldo bruto no contrato: <span class="mono">0</span> unidades</div></div>' +
+            '<div class="stat"><div class="k">Situação</div><div class="v" style="font-size:1.15rem;padding-top:8px;">Sem cotas hoje</div><div class="d">A carteira já teve cotas — veja a linha do tempo</div></div></div>' + check + costsHTML(d, addr);
+          resultEl.innerHTML = main + timelineHTML(d.movesDesc, addr);
+          return;
+        }
+        main = '<div class="balance-row">' +
+          '<div class="stat"><div class="k">Saldo da carteira</div><div class="v">' + fmtCotas(d.balance) + ' <small>cotas</small></div><div class="d">Saldo bruto no contrato: <span class="mono">' + fmt(d.rawBalance) + '</span> unidades (decimais: 6)</div></div>' +
+          (d.locked > 0
+            ? '<div class="stat locked"><div class="k">Bloqueadas</div><div class="v">' + fmtCotas(d.locked) + ' <small>cotas</small></div><div class="d">Disponíveis para mover: ' + fmtCotas(available) + ' cotas</div></div>'
+            : '<div class="stat"><div class="k">Disponíveis</div><div class="v">' + fmtCotas(available) + ' <small>cotas</small></div><div class="d">Nenhum bloqueio ativo nesta carteira</div></div>') +
+          '</div>' + check +
+          '<div class="oracle"><span class="k">Valor de referência (preço declarado)</span>' +
+          '<span class="price">R$ ' + DECLARED_PRICE.toFixed(2).replace(".", ",") + ' <small style="font-size:.85rem;font-weight:600;color:var(--ink-3)">/ cota</small></span>' +
+          '<span class="meta">Total estimado: <strong>' + fmtR$(d.balance * DECLARED_PRICE) + '</strong></span>' +
+          '<span class="badge-stale">Dado externo de exemplo</span>' +
+          '<span class="meta">Fonte: preço declarado pelo fundo · ' + DECLARED_PRICE_DATE + ' · o contrato não guarda preço</span>' +
+          '<p class="fineprint">Um preço publicado não é prova de lastro: ele diz quanto a cota valeria segundo a fonte, não garante os ativos do fundo.</p></div>' +
+          docFormHTML(d) + compareHTML(d) + gainHTML(d) + chartHTML(d) + costsHTML(d, addr);
+        resultEl.innerHTML = main + timelineHTML(d.movesDesc, addr);
+        bindResultControls(addr);
+      }
+
+      function parseNum(v) {
+        if (v === null || v === undefined) return NaN;
+        return parseFloat(String(v).replace(/\./g, "").replace(",", ".")) || parseFloat(String(v).replace(",", "."));
+      }
+      function bindResultControls(addr) {
+        var pp = document.getElementById("paidPrice");
+        var dc = document.getElementById("docCotas");
+        var dp = document.getElementById("declaredPrice");
+        function onChange() {
+          var a = parseNum(pp.value), b = parseNum(dc.value), c = parseNum(dp.value);
+          if (!isNaN(a) && a >= 0) docState.paidPrice = a;
+          if (!isNaN(b) && b >= 0) docState.docCotas = b;
+          if (!isNaN(c) && c > 0) { DECLARED_PRICE = c; PRICE_HISTORY = priceHistory(); }
+          renderResult(addr);
+        }
+        [pp, dc, dp].forEach(function (el) { if (el) el.addEventListener("change", onChange); });
+        var segBtns = resultEl.querySelectorAll(".seg-btn");
+        for (var i = 0; i < segBtns.length; i++) {
+          segBtns[i].addEventListener("click", function () {
+            chartDays = parseInt(this.getAttribute("data-days"), 10);
+            renderResult(addr);
+          });
+        }
+      }
+
+      function renderLoading() {
+        resultEl.innerHTML = '<div class="result-loading"><div class="spin" aria-hidden="true"></div>Lendo o contrato na rede Sepolia…<br><span style="font-size:.85rem">Saldo, eventos e recibos de gas, direto do RPC público.</span></div>';
+      }
+      function renderInvalid() {
+        resultEl.innerHTML = '<div class="state-card err"><strong>Endereço inválido.</strong>' +
+          '<p>Uma carteira Ethereum tem 42 caracteres: começa com <span class="mono">0x</span> e segue com 40 caracteres hexadecimais. Isto é um <strong>erro de consulta</strong> — diferente de uma carteira válida com saldo zero. Verifique o endereço e tente de novo.</p></div>';
+      }
+      function renderRpcError() {
+        resultEl.innerHTML = '<div class="state-card err"><strong>Não foi possível consultar a rede agora.</strong>' +
+          '<p>Os RPCs públicos da Sepolia não responderam. Isto é uma <strong>falha de consulta</strong> — não significa saldo zero nem erro no endereço. Tente de novo em alguns segundos.</p>' +
+          '<button class="retry-btn" type="button" id="retryBtn">Tentar de novo</button></div>';
+        document.getElementById("retryBtn").addEventListener("click", function () { verify(currentAddr); });
+      }
+
+      /* =====================================================================
+         A CONSULTA (ao vivo)
+         ===================================================================== */
+      function verify(addr) {
+        currentAddr = addr;
+        docState.docCotas = null;
+        verifyBtn.disabled = true;
+        renderLoading();
+        var latestBlock;
+        rpc("eth_blockNumber", []).then(function (bn) {
+          latestBlock = hexToInt(bn);
+          return Promise.all([
+            callAddr(SEL.balanceOf, addr),
+            callAddr(SEL.bloqueado, addr),
+            callAddr(SEL.prometido, addr).catch(function () { return null; }), /* v2: não existe */
+            ethCall(SEL.owner).then(function (h) { return BigInt(h); }).catch(function () { return null; }),
+            getLogsFor(addr, latestBlock)
+          ]);
+        }).then(function (res) {
+          var rawBalance = res[0], rawLocked = res[1], rawPromised = res[2], ownerRaw = res[3], logs = res[4];
+          return enrich(logs).then(function (enriched) {
+            var movesAsc = toMovements(enriched, addr);
+            currentData = {
+              rawBalance: Number(rawBalance),
+              balance: Number(rawBalance) / UNIT,
+              locked: Number(rawLocked) / UNIT,
+              promised: rawPromised === null ? null : Number(rawPromised) / UNIT,
+              owner: ownerRaw === null ? null : ("0x" + ownerRaw.toString(16).padStart(40, "0")),
+              moves: movesAsc,
+              movesAsc: movesAsc,
+              movesDesc: movesAsc.slice().reverse()
+            };
+            verifyBtn.disabled = false;
+            renderResult(addr);
+          });
+        }).catch(function () {
+          verifyBtn.disabled = false;
+          renderRpcError();
+        });
+      }
+
+      /* ---------- Chips de consulta rápida ---------- */
+      var chipsEl = document.getElementById("chips");
+      function addChip(label, addr, danger) {
+        var c = document.createElement("button");
+        c.type = "button"; c.className = "chip" + (danger ? " danger" : "");
+        c.textContent = label;
+        c.addEventListener("click", function () {
+          inputEl.value = addr;
+          if (!/^0x[0-9a-fA-F]{40}$/.test(addr)) { renderInvalid(); return; }
+          verify(addr);
+        });
+        chipsEl.appendChild(c);
+        return c;
+      }
+      addChip("Carteira de teste do projeto", TEST_WALLET, false);
+      addChip("Endereço válido, sem cotas", EMPTY_WALLET, false);
+      addChip("Endereço inválido (erro)", "0x123-carteira-errada", true);
+
+      verifyBtn.addEventListener("click", function () {
+        var v = inputEl.value.trim();
+        if (!/^0x[0-9a-fA-F]{40}$/.test(v)) { renderInvalid(); return; }
+        verify(v);
+      });
+      inputEl.addEventListener("keydown", function (e) { if (e.key === "Enter") verifyBtn.click(); });
+
+      /* ---------- Barra de conexão + ficha técnica ao vivo ---------- */
+      function refreshConn() {
+        var dot = document.getElementById("connDot");
+        var txt = document.getElementById("connText");
+        var det = document.getElementById("connDetail");
+        return Promise.all([
+          rpc("eth_chainId", []),
+          rpc("eth_blockNumber", []),
+          callUint(SEL.totalSupply).catch(function () { return null; })
+        ]).then(function (res) {
+          var chainOk = hexToInt(res[0]) === CONFIG.CHAIN_ID;
+          dot.className = "conn-dot " + (chainOk ? "on" : "off");
+          txt.innerHTML = chainOk
+            ? "<strong>Conectado à Sepolia</strong> · bloco " + fmt(hexToInt(res[1]))
+            : "<strong>Rede inesperada</strong> · chainId " + res[0];
+          det.textContent = "contrato " + shortAddr(CONFIG.CONTRACT) + " · leitura via RPC público";
+          if (res[2] !== null) {
+            document.getElementById("techSupply").textContent =
+              fmtCotas(Number(res[2]) / UNIT) + " cotas (totalSupply lido da rede agora)";
+          }
+        }).catch(function () {
+          dot.className = "conn-dot off";
+          txt.innerHTML = "<strong>Sem conexão com a rede agora</strong> · verifique a sua internet e recarregue";
+          var ts = document.getElementById("techSupply");
+          if (ts) ts.textContent = "não foi possível ler agora (RPC sem resposta)";
+        });
+      }
+
+      refreshConn();
+      verify(TEST_WALLET);
+    </script>
+  </body>
+</html>
