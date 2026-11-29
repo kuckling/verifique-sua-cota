@@ -28,7 +28,7 @@ Projeto do HackLab Glina 2026 — desafio 5: "O que é a minha cota, afinal?" �
 
 ## Como usar
 
-Abra a demonstração no navegador (não precisa instalar nada nem conectar carteira). Funciona com qualquer endereço de carteira na rede Sepolia. Ou abra `index.html` localmente.
+Abra a demonstração no navegador (não precisa instalar nada nem conectar carteira). A página abre vazia — os saldos e movimentos só aparecem depois que você consulta uma carteira (botão Verificar ou uma das consultas rápidas). Funciona com qualquer endereço de carteira na rede Sepolia. Ou abra `index.html` localmente.
 
 ## 📸 Capturas
 
@@ -93,7 +93,8 @@ Este projeto foi feito com assistência de IA: Muse (TEC-No'j) para compreensão
 - `CotaToken.sol` — o contrato (ERC-20, OpenZeppelin 5.x).
 - `README.md` — este arquivo.
 - `LICENSE` — MIT.
-- `logo-vsc-final.png` — o logo VSC.
+- `logo-vsc-final.png` — o logo VSC (alta resolução).
+- `logo-vsc-320.png` — o logo VSC (320×320, usado no topo deste README).
 - `captura-inicio.png` — captura da página ao vivo (início, conectada à Sepolia).
 - `captura-ciclo.png` — captura da página ao vivo (o ciclo de vida de uma cota).
 - `evidencia-faucet.png`, `evidencia-deploy.png`, `evidencia-mint.png` — capturas de evidência (faucet, deploy e emissão).
