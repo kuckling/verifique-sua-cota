@@ -20,9 +20,21 @@ Projeto do HackLab Glina 2026 — desafio 5: "O que é a minha cota, afinal?" �
 - ⛽ **Cobros: o gás de cada movimento** e o total
 - ⚖️ **Comparador:** o prometido em cadeia, o que você traz no seu documento e o saldo real
 
+## ✨ Diferenciais
+
+- **Promessa em cadeia + comparação em três vias:** a promessa de venda fica registrada no contrato (`prometer`, só o dono) e a página mostra lado a lado o prometido em cadeia, o que o investidor traz no seu documento e o saldo real — e sinaliza a diferença quando não batem.
+- **Preço em cadeia (oráculo):** o preço da cota é publicado no contrato (`definirPreco`, só o dono), com histórico nos eventos `PrecoAtualizado`. A cadeia prova QUANDO o preço foi declarado, não que seja justo nem que haja lastro.
+- **Gás como cobro ao investidor:** a página mostra o gás de cada movimento e o total por carteira, em linguagem simples — e avisa das taxas embutidas no preço (como a administração anual) que nunca aparecem na cadeia.
+
 ## Como usar
 
 Abra a demonstração no navegador (não precisa instalar nada nem conectar carteira). Funciona com qualquer endereço de carteira na rede Sepolia. Ou abra `index.html` localmente.
+
+## 📸 Capturas
+
+![Início da página, conectada à Sepolia](captura-inicio.png)
+
+![O ciclo de vida de uma cota, na página ao vivo](captura-ciclo.png)
 
 ## 📄 Contrato
 
@@ -30,6 +42,35 @@ Abra a demonstração no navegador (não precisa instalar nada nem conectar cart
 
 - Rede: Sepolia (chainId 11155111)
 - Contrato: ver a ficha técnica na página (endereço e bloco inicial no `CONFIG` do `index.html`)
+
+## 🧪 Como testar
+
+**A promessa:** quem define a promessa é o emissor, o dono do contrato, com a função `prometer(carteira, quantidade)`. Ela fica registrada em cadeia (`prometido`) e cada mudança gera um evento `Promessa` — o histórico fica visível.
+
+**Quem é o dono e de onde ele muda as coisas:** o dono é a carteira que implantou o contrato — na demonstração, a conta 1 da MetaMask (o endereço do emissor, acima). Só ela pode chamar `emitir`, `prometer`, `definirPreco`, `bloquear` e `desbloquear`. As mudanças são feitas no Remix (ambiente "Browser Extension" → rede Sepolia, com a MetaMask conectada), chamando a função e confirmando a transação: cada mudança custa gás e fica registrada em cadeia. A página nunca muda nada: ela só lê.
+
+**Cenário da demonstração (carteiras de teste):**
+
+- Emissor (dono): `0xADCbE6B3d8c8a8CD1BDbE5686Ec0cc48012518fC` — 1.000 cotas emitidas.
+- Investidor (Bruno): segunda conta na mesma MetaMask — transfira 200 cotas para ela.
+- Prometa 300 cotas a Bruno com `prometer`: é o caso de divergência (300 prometidos vs. 200 reais) e a página sinaliza a diferença. Para o caso de coincidência, prometa 200.
+- Preço: `definirPreco(1200)` e depois `definirPreco(1247)` — histórico R$ 12,00 → R$ 12,47.
+
+**Dados fictícios declarados:** a promessa de 300 cotas é um cenário de demonstração, não uma promessa comercial real; as frases da seção "A vida de uma cota" são exemplos; o preço R$ 12,47 é declarado pela emissora (exemplo). Os saldos, eventos e taxas de gás são reais, lidos da Sepolia.
+
+## 🔍 Evidência
+
+- **Faucet:** 0,05 Sepolia ETH recebidos via Google Cloud Web3 Faucet — a carteira foi financiada antes do deploy.
+
+![Faucet: 0,05 Sepolia ETH na carteira](evidencia-faucet.png)
+
+- **Deploy:** contrato CotaToken implantado na Sepolia via Remix — transação confirmada. Contrato: [`0x4aA07b162a745c32f675fEa8b8455F1CE3b30338`](https://sepolia.etherscan.io/address/0x4aA07b162a745c32f675fEa8b8455F1CE3b30338)
+
+![Deploy do contrato no Remix](evidencia-deploy.png)
+
+- **Emissão:** 1.000 cotas emitidas para a carteira do emissor. Transação: [`0xd1eae974c4f3656f9a1506aa3c57fadf1894c52e1c089a5334f2356002ce122f`](https://sepolia.etherscan.io/tx/0xd1eae974c4f3656f9a1506aa3c57fadf1894c52e1c089a5334f2356002ce122f) (bloco 12.227.632).
+
+![Emissão de 1.000 cotas](evidencia-mint.png)
 
 ## ⚠️ Limitações
 
@@ -53,6 +94,9 @@ Este projeto foi feito com assistência de IA: Muse (TEC-No'j) para compreensão
 - `README.md` — este arquivo.
 - `LICENSE` — MIT.
 - `logo-vsc-final.png` — o logo VSC.
+- `captura-inicio.png` — captura da página ao vivo (início, conectada à Sepolia).
+- `captura-ciclo.png` — captura da página ao vivo (o ciclo de vida de uma cota).
+- `evidencia-faucet.png`, `evidencia-deploy.png`, `evidencia-mint.png` — capturas de evidência (faucet, deploy e emissão).
 
 ## 📜 Licença
 

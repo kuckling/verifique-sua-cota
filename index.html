@@ -172,6 +172,7 @@
         font-weight: 600; color: var(--ink); margin-bottom: 14px; max-width: 660px;
       }
       .phrase span { display: block; font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 2px; }
+      .phrase .ex-tag { color: #C62828; }
       .event-line { font-size: .88rem; color: var(--ink-2); }
       .event-line .mono { font-size: .82rem; background: var(--surface-2); padding: 2px 7px; border-radius: 6px; word-break: break-all; }
 
@@ -573,29 +574,29 @@
           n: "Passo 1", t: "Emissão", icon: "in",
           title: "A cota nasce: emissão",
           text: "O administrador do fundo cria cotas novas e o contrato as entrega a uma carteira. No registro, isso aparece como uma transferência que sai do endereço zero — o endereço de ninguém, de onde os tokens «nascem».",
-          phrase: "«Você recebeu 100 cotas emitidas neste contrato.»",
-          event: "Transfer", detail: "de 0x0000…0000 (endereço zero) para a sua carteira"
+          phrase: "«Uma investidora recebeu 100 cotas emitidas neste contrato.»",
+          event: "Transfer", detail: "de 0x0000…0000 (endereço zero) para a carteira de uma investidora"
         },
         {
           n: "Passo 2", t: "Transferência", icon: "out",
           title: "A cota muda de mãos: transferência",
           text: "O dono pode enviar suas cotas para outra carteira. O saldo de quem envia diminui e o de quem recebe aumenta, na mesma transação. Ninguém pode mover as cotas de uma carteira sem a chave dela.",
-          phrase: "«Você enviou 50 cotas para a carteira 0x3a9B…77c1.»",
-          event: "Transfer", detail: "da sua carteira para outra carteira"
+          phrase: "«Uma investidora enviou 50 cotas para a carteira 0x3a9B…77c1.»",
+          event: "Transfer", detail: "da carteira de uma investidora para outra carteira"
         },
         {
           n: "Passo 3", t: "Bloqueio", icon: "lock",
           title: "A cota trava: bloqueio",
-          text: "Em situações previstas no documento do fundo (por exemplo, uma ordem judicial ou uma verificação pendente), o administrador pode bloquear cotas: elas continuam sendo suas e visíveis, mas não podem ser movidas até o desbloqueio. O ERC-20 comum não tem esse evento — o contrato tem eventos próprios para isso.",
-          phrase: "«200 cotas desta carteira foram bloqueadas. Elas continuam suas, mas não podem ser movidas por enquanto.»",
+          text: "Em situações previstas no documento do fundo (por exemplo, uma ordem judicial ou uma verificação pendente), o administrador pode bloquear cotas: elas continuam sendo dela e visíveis, mas não podem ser movidas até o desbloqueio. O ERC-20 comum não tem esse evento — o contrato tem eventos próprios para isso.",
+          phrase: "«200 cotas de uma investidora foram bloqueadas. Elas continuam sendo dela, mas não podem ser movidas por enquanto.»",
           event: "Bloqueio", detail: "evento próprio do contrato (não faz parte do ERC-20 básico); o desbloqueio tem o seu próprio evento, Desbloqueio"
         },
         {
           n: "Passo 4", t: "Resgate", icon: "burn",
           title: "A cota sai de circulação: resgate",
           text: "Ao resgatar, o investidor devolve as cotas ao fundo e recebe o valor correspondente fora da rede. No registro, os tokens são enviados ao endereço zero e deixam de existir: é a «queima» (burn). O pagamento em dinheiro acontece fora da blockchain — o registro sozinho não o prova.",
-          phrase: "«Você resgatou 80 cotas. Elas foram devolvidas e queimadas neste contrato.»",
-          event: "Transfer + Resgate", detail: "da sua carteira para 0x0000…0000 (endereço zero), com o evento próprio Resgate na mesma transação"
+          phrase: "«Uma investidora resgatou 80 cotas. Elas foram devolvidas e queimadas neste contrato.»",
+          event: "Transfer + Resgate", detail: "da carteira de uma investidora para 0x0000…0000 (endereço zero), com o evento próprio Resgate na mesma transação"
         }
       ];
 
@@ -609,7 +610,7 @@
         panelEl.innerHTML =
           "<h3>" + s.title + "</h3>" +
           "<p>" + s.text + "</p>" +
-          '<div class="phrase"><span>Na tela do investidor</span>' + s.phrase + "</div>" +
+          '<div class="phrase"><span><b class="ex-tag">Exemplo</b> · Na tela do investidor</span>' + s.phrase + "</div>" +
           '<p class="event-line">Evento no contrato: <span class="mono">' + s.event + "</span> — " + s.detail + "</p>";
       }
       CYCLE.forEach(function (s, i) {
@@ -1050,6 +1051,10 @@
       function renderLoading() {
         resultEl.innerHTML = '<div class="result-loading"><div class="spin" aria-hidden="true"></div>Lendo o contrato na rede Sepolia…<br><span style="font-size:.85rem">Saldo, eventos e recibos de gas, direto do RPC público.</span></div>';
       }
+      function renderEmpty() {
+        resultEl.innerHTML = '<div class="state-card zero"><strong>Nenhuma carteira consultada ainda.</strong>' +
+          '<p>Cole um endereço público no campo ao lado e toque em <strong>Verificar no contrato</strong>, ou use uma das consultas rápidas abaixo. Os saldos e movimentos aparecem aqui — lidos ao vivo do contrato, na hora da consulta.</p></div>';
+      }
       function renderInvalid() {
         resultEl.innerHTML = '<div class="state-card err"><strong>Endereço inválido.</strong>' +
           '<p>Uma carteira Ethereum tem 42 caracteres: começa com <span class="mono">0x</span> e segue com 40 caracteres hexadecimais. Isto é um <strong>erro de consulta</strong> — diferente de uma carteira válida com saldo zero. Verifique o endereço e tente de novo.</p></div>';
@@ -1156,7 +1161,7 @@
       }
 
       refreshConn();
-      verify(TEST_WALLET);
+      renderEmpty();
     </script>
   </body>
 </html>
