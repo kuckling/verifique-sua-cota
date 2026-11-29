@@ -366,9 +366,9 @@
       <div class="conn-bar" role="status" id="connBar">
         <span class="conn-dot wait" id="connDot" aria-hidden="true"></span>
         <span id="connText"><strong>Conectando à rede Sepolia…</strong></span>
-        <span class="conn-chip">Contrato v2</span>
+        <span class="conn-chip">Contrato v3</span>
         <span class="spacer"></span>
-        <span class="mono" id="connDetail">contrato 0x4aA0…30338</span>
+        <span class="mono" id="connDetail">contrato 0x2E13…881e6</span>
       </div>
 
       <header class="hero">
@@ -468,20 +468,21 @@
           <table>
             <tr><th scope="row">Rede de teste</th><td>Sepolia</td></tr>
             <tr><th scope="row">Chain ID</th><td><span class="mono">11155111</span></td></tr>
-            <tr><th scope="row">Contrato (ERC-20)</th><td><a href="https://sepolia.etherscan.io/address/0x4aA07b162a745c32f675fEa8b8455F1CE3b30338" target="_blank" rel="noopener"><span class="mono">0x4aA07b162a745c32f675fEa8b8455F1CE3b30338</span></a></td></tr>
-            <tr><th scope="row">Versão conectada</th><td><strong>v2</strong> — a v3 (que adiciona a promessa gravada na rede) entra trocando o endereço do contrato na configuração da página; nenhuma outra mudança é necessária.</td></tr>
+            <tr><th scope="row">Contrato (ERC-20)</th><td><a href="https://sepolia.etherscan.io/address/0x2E135B6eFD08aFab7B19837887bCEF1fE09881e6" target="_blank" rel="noopener"><span class="mono">0x2E135B6eFD08aFab7B19837887bCEF1fE09881e6</span></a></td></tr>
+            <tr><th scope="row">Versão conectada</th><td><strong>v3</strong> — com a promessa gravada na rede (prometido) e o preço guardado no contrato (precoPorCota). A v2 (0x4aA0…30338) foi uma implantação de teste anterior.</td></tr>
             <tr><th scope="row">Nome / símbolo</th><td>VerifiqueSuaCota · <span class="mono">COTA</span> <span id="techName"></span></td></tr>
             <tr><th scope="row">Decimais</th><td>6 — um saldo bruto de <span class="mono">1000000</span> representa <strong>1 cota</strong> na tela</td></tr>
-            <tr><th scope="row">Bloco inicial</th><td><span class="mono">12227594</span> (implantação do contrato, 27 nov 2026 — a leitura de eventos começa aqui)</td></tr>
+            <tr><th scope="row">Bloco inicial</th><td><span class="mono">12234950</span> (implantação do contrato, 28 nov 2026 — a leitura de eventos começa aqui)</td></tr>
             <tr><th scope="row">Cotas emitidas</th><td><span id="techSupply">lendo da rede…</span></td></tr>
             <tr><th scope="row">Leitura</th><td>RPC público (JSON-RPC, sem chave e sem cadastro): saldos por <span class="mono">eth_call</span>, movimentos por <span class="mono">eth_getLogs</span> e custo de cada movimento pelo recibo (<span class="mono">eth_getTransactionReceipt</span>)</td></tr>
+            <tr><th scope="row">Confirmações e reorganizações</th><td>A página lê os blocos mais recentes da rede. Em uma rede de teste, um bloco muito recente pode ser reorganizado — isto é, substituído por outro — e um evento mudar de bloco ou sumir da ponta da cadeia. Para uma conferência importante, aguarde algumas confirmações e confira a transação no explorador.</td></tr>
             <tr><th scope="row">Explorador</th><td><a href="https://sepolia.etherscan.io" target="_blank" rel="noopener">sepolia.etherscan.io</a> — qualquer pessoa pode conferir a mesma evidência lá</td></tr>
           </table>
         </div>
       </section>
 
       <footer>
-        <p><strong>Saldos e movimentos são reais:</strong> lidos ao vivo do contrato publicado na rede de teste Sepolia (dinheiro de mentira, como toda rede de teste). O <strong>preço declarado</strong> da cota é um dado externo de exemplo — o contrato não guarda preço — e serve apenas para traduzir as cotas em reais na tela.</p>
+        <p><strong>Saldos, movimentos, promessas e preço são reais:</strong> lidos ao vivo do contrato publicado na rede de teste Sepolia (dinheiro de mentira, como toda rede de teste). O preço da cota é guardado no contrato e declarado pela emissora — ele diz quanto a cota valeria segundo a emissora, não é uma cotização de mercado nem prova de lastro.</p>
         <p>«Verifique sua cota» · Desafio 5 — ¿Qué es mi cuota? · Glina / Insper / USP</p>
       </footer>
 
@@ -489,11 +490,11 @@
 
     <script>
       /* =====================================================================
-         CONFIGURAÇÃO DA CONEXÃO
-         Para apontar a página ao contrato v3 quando ele for implantado,
-         troque apenas CONTRACT (endereço novo) e DEPLOY_BLOCK (bloco da
-         implantação da v3). Todo o resto da página funciona igual: a v3 tem
-         as mesmas funções da v2, mais o registro de promessa (prometido).
+         CONFIGURAÇÃO DA CONEXÃO — CONTRATO v3 (implantado em 28 nov 2026).
+         A v3 guarda a promessa (prometido) e o preço (precoPorCota) no
+         contrato; a página lê os dois ao vivo. Para trocar de contrato,
+         ajuste apenas CONTRACT (endereço novo) e DEPLOY_BLOCK (bloco da
+         implantação).
          ===================================================================== */
       var CONFIG = {
         CHAIN_ID: 11155111,
@@ -502,21 +503,20 @@
           "https://sepolia.gateway.tenderly.co",
           "https://ethereum-sepolia-rpc.publicnode.com"
         ],
-        CONTRACT: "0x4aA07b162a745c32f675fEa8b8455F1CE3b30338",
-        CONTRACT_VERSION: "v2",
-        DEPLOY_BLOCK: 12227594,
+        CONTRACT: "0x2E135B6eFD08aFab7B19837887bCEF1fE09881e6",
+        CONTRACT_VERSION: "v3",
+        DEPLOY_BLOCK: 12234950,
         EXPLORER: "https://sepolia.etherscan.io",
         LOG_CHUNK: 400000
       };
 
-      /* Dados externos de exemplo (o contrato NÃO guarda preço):
-         preço declarado de hoje e câmbio usados só para mostrar valores
-         em reais. A origem e a data ficam visíveis na tela. */
-      var DECLARED_PRICE = 12.47;      /* R$ por cota — valor de exemplo do fundo */
-      var DECLARED_PRICE_DATE = "28 nov 2026";
+      /* Dados de exemplo (o preço NÃO é um deles: ele vem do contrato):
+         câmbio e taxa de administração continuam sendo exemplos, e a origem
+         fica visível na tela. */
       var ETH_BRL = 18500;             /* câmbio de exemplo, só p/ converter o gas */
       var ADMIN_FEE_YEAR = 0.02;       /* taxa de administração de exemplo: 2% ao ano */
       var DEFAULT_PAID_PRICE = 11.90;  /* pré-preenche "quanto você pagou" (editável) */
+      var STALE_HOURS = 24;            /* preço sem atualizar por mais que isso = desatualizado */
 
       var DECIMALS = 6;
       var UNIT = Math.pow(10, DECIMALS);
@@ -530,12 +530,14 @@
         Bloqueio:    "0x87aae8d24cf87eb989705e9a7aed3e8aa714644d6a07b5eda0f360945a77c8cf",
         Desbloqueio: "0xef0a4806cbf194bb1920c6b4770dc0780cb3e80f421621171b645b78d2e50edb",
         Resgate:     "0xfc0585d5b2d54ae1709e0cad5cb3623c0d4af5f082d7d7c2e82a7ed2f04bea87",
-        Promessa:    "0x3ccdc99a2b928470c36b21d944fdf9bcab904a194580a936bc6487f714d10c6e"
+        Promessa:    "0x3ccdc99a2b928470c36b21d944fdf9bcab904a194580a936bc6487f714d10c6e",
+        PrecoAtualizado: "0x27f1d2d58a9d309ce9c9bada5a9af4f81f34c3c0e3af40c9ab6f16feafa1d209"
       };
       var SEL = {
         balanceOf: "0x70a08231",
         bloqueado: "0x226cda83",
         prometido: "0x639be58d",
+        precoPorCota: "0x396a72a5",
         totalSupply: "0x18160ddd",
         owner: "0x8da5cb5b"
       };
@@ -550,6 +552,21 @@
       function topicAddr(t) { return ("0x" + t.slice(-40)).toLowerCase(); }
       function hexToInt(h) { return parseInt(h, 16); }
       function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+
+      var UNIT_BI = BigInt(UNIT);
+      var WEI_BI = 1000000000000000000n;
+      /* Conversões com BigInt: Number(BigInt) perde precisão acima de 2^53.
+         O preço vai em centavos (÷ 100 para reais) — escala diferente das
+         unidades do token (÷ 1.000.000 para cotas). Nunca misturar as duas. */
+      function bigToCotas(bi) { var w = bi / UNIT_BI, f = bi % UNIT_BI; return Number(w) + Number(f) / 1e6; }
+      function bigToEth(bi) { var w = bi / WEI_BI, f = bi % WEI_BI; return Number(w) + Number(f) / 1e18; }
+      function fmtIntStr(s) { return String(s).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
+      function agoLabel(ts) {
+        var s = Math.max(0, Math.floor(Date.now() / 1000) - ts);
+        if (s < 3600) { var m = Math.max(1, Math.round(s / 60)); return "há " + m + (m === 1 ? " minuto" : " minutos"); }
+        if (s < 86400) { var h = Math.floor(s / 3600); return "há " + h + (h === 1 ? " hora" : " horas"); }
+        var dd = Math.floor(s / 86400); return "há " + dd + (dd === 1 ? " dia" : " dias");
+      }
 
       var MONTHS_PT = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
       function dateLabel(d) { return d.getDate() + " " + MONTHS_PT[d.getMonth()]; }
@@ -694,6 +711,34 @@
         });
       }
 
+      /* Histórico do preço: eventos PrecoAtualizado do contrato inteiro
+         (o preço é global, não é por carteira). Mesmo mecanismo de faixas
+         e deduplicação do getLogsFor. */
+      function getPriceLogs(latestBlock) {
+        var jobs = [];
+        for (var from = CONFIG.DEPLOY_BLOCK; from <= latestBlock; from += CONFIG.LOG_CHUNK) {
+          var to = Math.min(from + CONFIG.LOG_CHUNK - 1, latestBlock);
+          jobs.push(rpc("eth_getLogs", [{
+            address: CONFIG.CONTRACT, topics: [TOPIC.PrecoAtualizado],
+            fromBlock: "0x" + from.toString(16), toBlock: "0x" + to.toString(16)
+          }]));
+        }
+        return Promise.all(jobs).then(function (parts) {
+          var seen = {}, out = [];
+          parts.forEach(function (logs) {
+            logs.forEach(function (l) {
+              var key = l.transactionHash + ":" + l.logIndex;
+              if (!seen[key]) { seen[key] = 1; out.push(l); }
+            });
+          });
+          out.sort(function (a, b) {
+            var d = hexToInt(a.blockNumber) - hexToInt(b.blockNumber);
+            return d !== 0 ? d : hexToInt(a.logIndex) - hexToInt(b.logIndex);
+          });
+          return out;
+        });
+      }
+
       /* Recibos (gas) e carimbos de tempo, uma vez por transação/bloco. */
       function enrich(logs) {
         var txs = {}, blocks = {};
@@ -730,8 +775,7 @@
         });
         logs.forEach(function (l) {
           var t0 = l.topics[0];
-          var amount = BigInt(l.data) / BigInt(UNIT);
-          var amountNum = Number(BigInt(l.data)) / UNIT;
+          var amountNum = bigToCotas(BigInt(l.data));
           var m = {
             block: hexToInt(l.blockNumber), logIndex: hexToInt(l.logIndex),
             tx: l.transactionHash, ts: l._ts, receipt: l._receipt, raw: l
@@ -771,7 +815,7 @@
         var feeWei = used * price;
         return {
           used: Number(used), gwei: Number(price) / 1e9,
-          eth: Number(feeWei) / 1e18, from: (m.receipt.from || "").toLowerCase()
+          eth: bigToEth(feeWei), from: (m.receipt.from || "").toLowerCase()
         };
       }
       function payerLabel(g, addr, owner) {
@@ -782,23 +826,22 @@
       }
 
       /* =====================================================================
-         HISTÓRICO DO PREÇO DECLARADO (dado externo de exemplo, 90 dias).
-         A rede guarda as cotas; o preço no tempo vem de fora do contrato.
-         A série termina hoje, no preço declarado atual.
+         HISTÓRICO DO PREÇO (eventos PrecoAtualizado do contrato, reais).
+         Cada evento traz o preço antigo e o novo, com bloco e data. O primeiro
+         evento parte de zero (o preço inicial no contrato é 0): ele marca o
+         "primeiro preço", nunca uma variação percentual desde zero.
          ===================================================================== */
-      function priceHistory() {
-        var seed = 987654321;
-        function rnd() { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
-        var pts = [], p = DECLARED_PRICE * 0.876, today = new Date(); today.setHours(0, 0, 0, 0);
-        for (var i = 90; i >= 0; i--) {
-          pts.push({ date: new Date(today.getTime() - i * 86400000), price: p });
-          p = p * (1 + (rnd() - 0.455) * 0.012);
-        }
-        var gap = DECLARED_PRICE - pts[pts.length - 1].price;
-        pts.forEach(function (pt, i) { pt.price = Math.round((pt.price + gap * (i / (pts.length - 1))) * 100) / 100; });
+      function pricePointsFromLogs(logs) {
+        var pts = [];
+        logs.forEach(function (l) {
+          var data = (l.data || "0x").slice(2);
+          var oldC = BigInt("0x" + (data.slice(0, 64) || "0"));
+          var newC = BigInt("0x" + (data.slice(64, 128) || "0"));
+          pts.push({ ts: l._ts || 0, cents: Number(newC), oldCents: Number(oldC), block: hexToInt(l.blockNumber), tx: l.transactionHash, logIndex: hexToInt(l.logIndex) });
+        });
+        pts.sort(function (a, b) { return a.ts - b.ts || a.block - b.block || a.logIndex - b.logIndex; });
         return pts;
       }
-      var PRICE_HISTORY = priceHistory();
 
       /* Saldo da carteira ao fim de cada dia (reconstruído dos movimentos). */
       function balanceAt(date, movesAsc) {
@@ -808,7 +851,7 @@
           if (m.ts > end) return;
           if (m.event !== "Transfer") return;
           var raw = m.raw, from = topicAddr(raw.topics[1]), to = topicAddr(raw.topics[2]);
-          var v = Number(BigInt(raw.data)) / UNIT;
+          var v = bigToCotas(BigInt(raw.data));
           if (to !== ZERO_ADDR && from === ZERO_ADDR) bal += v;
           else if (from !== ZERO_ADDR && to === ZERO_ADDR) bal -= v;
           else if (to === currentAddr.toLowerCase()) bal += v;
@@ -825,7 +868,7 @@
       var verifyBtn = document.getElementById("verifyBtn");
       var currentAddr = TEST_WALLET;
       var currentData = null;   /* { balance, locked, promised|null, owner, moves[] } */
-      var docState = { paidPrice: DEFAULT_PAID_PRICE, docCotas: null };
+      var docState = { paidPrice: DEFAULT_PAID_PRICE, docCotas: null, simPrice: null };
       var chartDays = 30;
 
       var CHECK_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
@@ -869,14 +912,15 @@
           '<div class="docform">' +
           '<label><span>Quanto você pagou por cota (R$)</span><input class="mini-input" id="paidPrice" type="text" inputmode="decimal" value="' + String(docState.paidPrice).replace(".", ",") + '"></label>' +
           '<label><span>Cotas que o seu documento promete</span><input class="mini-input" id="docCotas" type="text" inputmode="decimal" value="' + String(docCotas).replace(".", ",") + '"></label>' +
-          '<label><span>Preço declarado de hoje (R$/cota)</span><input class="mini-input" id="declaredPrice" type="text" inputmode="decimal" value="' + String(DECLARED_PRICE).replace(".", ",") + '"></label>' +
-          '</div>';
+          '<label><span>Simular outro preço (R$/cota)</span><input class="mini-input" id="declaredPrice" type="text" inputmode="decimal" value="' + (docState.simPrice === null ? "" : String(docState.simPrice).replace(".", ",")) + '"></label>' +
+          '</div>' +
+          '<p class="chart-note">O campo do preço é só uma simulação local, para testar «e se o preço fosse outro?». O preço de verdade é o do contrato, no bloco acima — ele não muda quando você edita este campo.</p>';
       }
 
       function compareHTML(d) {
         var docCotas = docState.docCotas === null ? d.balance : docState.docCotas;
         var promisedRow = d.promised === null
-          ? '<div class="cmp-row"><div class="ck">Prometido na rede<span class="cd">O que a emissora gravou no contrato sobre esta carteira</span></div><div class="cv na">Este contrato (v2) ainda não grava promessas — esse registro entra com a v3</div></div>'
+          ? '<div class="cmp-row"><div class="ck">Prometido na rede<span class="cd">O que a emissora gravou no contrato sobre esta carteira</span></div><div class="cv na">Não foi possível ler a promessa registrada agora — verifique de novo</div></div>'
           : '<div class="cmp-row"><div class="ck">Prometido na rede<span class="cd">Gravado pela emissora no contrato, com data e transação próprias</span></div><div class="cv">' + fmtCotas(d.promised) + ' cotas</div></div>';
         var verdict;
         var docOk = Math.abs(docCotas - d.balance) < 1e-9;
@@ -897,8 +941,13 @@
       }
 
       function gainHTML(d) {
+        if (d.price === null || docState.simPrice === null) {
+          return '<p class="block-title">O seu dinheiro: quanto tinha e quanto tem</p>' +
+            '<p class="chart-note">Sem o preço do contrato não dá para calcular o valor em reais agora. O saldo em cotas acima foi lido normalmente — verifique de novo para tentar ler o preço.</p>';
+        }
+        var sim = docState.simPrice;
         var basis = docState.paidPrice * d.balance;
-        var value = d.balance * DECLARED_PRICE;
+        var value = d.balance * sim;
         var diff = value - basis;
         var pct = basis ? (diff / basis) * 100 : 0;
         var cls = diff >= 0 ? "delta-up" : "delta-down";
@@ -907,15 +956,32 @@
           '<div class="phrase"><span>Em palavras simples</span>Você colocou ' + fmtR$(basis) + ' neste fundo. Hoje, esse dinheiro vale ' + fmtR$(value) + ': você está ' + (diff >= 0 ? 'ganhando ' : 'perdendo ') + fmtR$(Math.abs(diff)) + ' (' + Math.abs(pct).toFixed(1).replace(".", ",") + '%).</div>' +
           '<div class="balance-row">' +
           '<div class="stat"><div class="k">Você pagou</div><div class="v" style="font-size:1.35rem;padding-top:4px;">' + fmtR$(basis) + '</div><div class="d">Pelas ' + fmtCotas(d.balance) + ' cotas de hoje, a ' + fmtR$(docState.paidPrice) + ' cada uma (dado do seu documento)</div></div>' +
-          '<div class="stat"><div class="k">Vale hoje</div><div class="v" style="font-size:1.35rem;padding-top:4px;">' + fmtR$(value) + '</div><div class="d">Ao preço declarado de hoje: ' + fmtR$(DECLARED_PRICE) + ' por cota</div></div>' +
-          '<div class="stat"><div class="k">Ganho / perda</div><div class="v ' + cls + '" style="font-size:1.35rem;padding-top:4px;">' + sign + fmtR$(Math.abs(diff)) + '</div><div class="d">' + sign + Math.abs(pct).toFixed(1).replace(".", ",") + '% sobre o que você pagou — depende do preço declarado, não é um fato da rede</div></div>' +
+          '<div class="stat"><div class="k">Vale hoje</div><div class="v" style="font-size:1.35rem;padding-top:4px;">' + fmtR$(value) + '</div><div class="d">Ao preço de hoje: ' + fmtR$(sim) + ' por cota' + (sim !== d.price ? ' (simulação — o preço do contrato é ' + fmtR$(d.price) + ')' : ' (lido do contrato)') + '</div></div>' +
+          '<div class="stat"><div class="k">Ganho / perda</div><div class="v ' + cls + '" style="font-size:1.35rem;padding-top:4px;">' + sign + fmtR$(Math.abs(diff)) + '</div><div class="d">' + sign + Math.abs(pct).toFixed(1).replace(".", ",") + '% sobre o que você pagou — depende do preço, que pode mudar</div></div>' +
           '</div>' +
           '<p class="chart-note">Diferente de uma poupança no banco, aqui <strong>não há juros fixos nem ganho garantido</strong>: o valor varia com os ativos do fundo e com o preço declarado, que pode mudar.</p>';
       }
 
       function chartHTML(d) {
+        var seg = [7, 30, 90].map(function (dd) {
+          return '<button type="button" class="seg-btn" data-days="' + dd + '" aria-pressed="' + (chartDays === dd) + '">' + dd + ' dias</button>';
+        }).join("");
+        var head = '<div class="chart-head"><p class="block-title">O valor da sua posição no tempo</p>' +
+          '<div class="seg" role="group" aria-label="Período da gráfica">' + seg + '</div></div>';
+        if (d.price === null) {
+          return head + '<p class="chart-note">Sem o preço do contrato não dá para desenhar a gráfica do valor agora. O histórico do preço aparece aqui quando a leitura do preço funcionar.</p>';
+        }
+        var fromTs = Date.now() / 1000 - chartDays * 86400;
+        var pts = d.pricePoints.filter(function (p) { return p.ts >= fromTs; }).map(function (p) {
+          return { date: new Date(p.ts * 1000), ts: p.ts, price: p.cents / 100 };
+        });
+        if (pts.length < 2) {
+          var first = d.pricePoints.length ? d.pricePoints[0] : null;
+          return head + '<p class="chart-note">' + (first
+            ? 'O preço foi publicado pela primeira vez em ' + dateTimeLabel(first.ts) + ' — ainda não há dois registros de preço para desenhar a gráfica. O valor de hoje está no bloco do preço, acima.'
+            : 'Ainda não há registros de preço neste contrato para desenhar a gráfica.') + '</p>';
+        }
         var movesAsc = d.moves.slice();
-        var pts = PRICE_HISTORY.slice(-(chartDays + 1));
         var vals = pts.map(function (pt) { return pt.price * balanceAt(pt.date, movesAsc); });
         var basis = docState.paidPrice * d.balance;
         var W = 640, H = 216, padT = 18, padB = 24, padX = 8;
@@ -927,13 +993,13 @@
         var line = vals.map(function (v, i) { return (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(v).toFixed(1); }).join(" ");
         var area = line + " L" + X(vals.length - 1).toFixed(1) + " " + (H - padB) + " L" + X(0).toFixed(1) + " " + (H - padB) + " Z";
         var first = pts[0], last = pts[pts.length - 1];
+        var sameDay = first.date.toDateString() === last.date.toDateString();
+        var firstLbl = sameDay ? dateTimeLabel(first.ts) : dateLabel(first.date);
+        var lastLbl = (sameDay ? dateTimeLabel(last.ts) : dateLabel(last.date)) + " (hoje)";
         var dVal = vals[vals.length - 1] - vals[0];
         var dPct = vals[0] ? (vals[vals.length - 1] / vals[0] - 1) * 100 : 0;
         var cls = dVal >= 0 ? "delta-up" : "delta-down";
         var sign = dVal >= 0 ? "+" : "−";
-        var seg = [7, 30, 90].map(function (dd) {
-          return '<button type="button" class="seg-btn" data-days="' + dd + '" aria-pressed="' + (chartDays === dd) + '">' + dd + ' dias</button>';
-        }).join("");
         var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Gráfica do valor da posição nos últimos ' + chartDays + ' dias">' +
           '<path d="' + area + '" fill="var(--accent)" opacity="0.12"></path>' +
           '<line x1="' + padX + '" y1="' + Y(basis).toFixed(1) + '" x2="' + (W - padX) + '" y2="' + Y(basis).toFixed(1) + '" stroke="var(--ink-3)" stroke-width="1.5" stroke-dasharray="5 4"></line>' +
@@ -942,14 +1008,13 @@
           '<text x="' + padX + '" y="12">' + fmtR$(hi - pad) + '</text>' +
           '<text x="' + padX + '" y="' + (H - padB - 4) + '">' + fmtR$(lo + pad) + '</text>' +
           '<text x="' + (W - padX) + '" y="12" text-anchor="end">você pagou: ' + fmtR$(basis) + '</text>' +
-          '<text x="' + padX + '" y="' + H + '">' + dateLabel(first.date) + '</text>' +
-          '<text x="' + (W - padX) + '" y="' + H + '" text-anchor="end">' + dateLabel(last.date) + ' (hoje)</text>' +
+          '<text x="' + padX + '" y="' + H + '">' + firstLbl + '</text>' +
+          '<text x="' + (W - padX) + '" y="' + H + '" text-anchor="end">' + lastLbl + '</text>' +
           '</svg>';
-        return '<div class="chart-head"><p class="block-title">O valor da sua posição no tempo</p>' +
-          '<div class="seg" role="group" aria-label="Período da gráfica">' + seg + '</div></div>' +
+        return head +
           '<div class="chart-box">' + svg + '</div>' +
           '<p class="chart-delta">Nos últimos ' + chartDays + ' dias: <strong class="' + cls + '">' + sign + fmtR$(Math.abs(dVal)) + (vals[0] ? ' (' + sign + Math.abs(dPct).toFixed(1).replace(".", ",") + '%)' : '') + '</strong></p>' +
-          '<p class="chart-note">As cotas de cada dia são reconstruídas dos movimentos reais da rede; o preço de cada dia é o histórico do preço declarado (nesta demonstração, uma série de exemplo que termina no preço de hoje). A gráfica mostra o passado — não promete o futuro, e o preço declarado não é um fato verificado na rede.</p>';
+          '<p class="chart-note">Cada ponto é um preço publicado no contrato (evento PrecoAtualizado); o valor de cada ponto usa o saldo da carteira naquele dia. A gráfica mostra o passado — não promete o futuro, e o preço declarado pela emissora não prova lastro.</p>';
       }
 
       function costsHTML(d, addr) {
@@ -962,10 +1027,10 @@
           if (g.from === addr.toLowerCase()) { own += g.eth * ETH_BRL; ownEth += g.eth; ownCount++; }
           else { fund += g.eth * ETH_BRL; }
         });
-        var fee = d.balance > 0 ? (d.balance * DECLARED_PRICE) * ADMIN_FEE_YEAR * 30 / 365 : 0;
+        var fee = (d.balance > 0 && docState.simPrice !== null) ? (d.balance * docState.simPrice) * ADMIN_FEE_YEAR * 30 / 365 : 0;
         var rows = "";
         rows += '<div class="cost-row"><div class="ck">Gas pago por você<span class="cd">' + ownCount + (ownCount === 1 ? ' movimentação sua' : ' movimentações suas') + ' (transferir, resgatar), lido do recibo de cada transação: ' + ownEth.toFixed(6) + ' ETH no total. O detalhe de cada uma está na evidência da linha do tempo.</span></div><div class="cv">' + fmtR$(own) + '</div></div>';
-        if (d.balance > 0) {
+        if (fee > 0) {
           rows += '<div class="cost-row"><div class="ck">Taxa de administração do fundo<span class="cd">2% ao ano (exemplo), descontada <strong>dentro do preço da cota</strong>. Ela nunca sai da sua conta de forma visível: simplesmente faz o preço render menos. Estimativa dos últimos 30 dias sobre o seu saldo.</span></div><div class="cv">' + fmtR$(fee) + '</div></div>';
         }
         rows += '<div class="cost-row total"><div class="ck">Total de custos no período</div><div class="cv">' + fmtR$(own + fee) + '</div></div>';
@@ -973,6 +1038,67 @@
           ? '<p class="costs-note">Nos movimentos pagos por outra carteira (emissão, bloqueio, promessa), o gas foi de ' + fmtR$(fund) + ' e não entra no seu total: quem envia a transação é quem paga. Valores de gas convertidos a um câmbio de exemplo de ' + fmtR$(ETH_BRL) + ' por ETH (rede de teste: o gas aqui não custa dinheiro de verdade).</p>'
           : '<p class="costs-note">Valores de gas convertidos a um câmbio de exemplo de ' + fmtR$(ETH_BRL) + ' por ETH (rede de teste: o gas aqui não custa dinheiro de verdade). Quem envia cada transação é quem paga o gas dela.</p>';
         return '<p class="block-title">Custos que você não vê na tela do fundo</p><div class="costs">' + rows + '</div>' + note;
+      }
+
+      /* Bloco do preço: lido do contrato (precoPorCota, em centavos). Se a
+         leitura falhar, mostra o erro — nunca volta a um preço de exemplo
+         em silêncio. Desatualizado = última atualização há mais de 24 h. */
+      function oracleHTML(d) {
+        if (d.price === null) {
+          var why = d.priceSet === false
+            ? 'O contrato ainda não tem preço definido: a emissora ainda não publicou nenhum preço. Sem preço, os valores em reais ficam indisponíveis.'
+            : 'Não foi possível ler o preço do contrato agora. O saldo e os movimentos acima foram lidos normalmente — só o preço falhou. Verifique de novo para tentar outra vez; a página não usa um preço de exemplo no lugar.';
+          return '<div class="oracle"><span class="k">Valor de referência (preço guardado no contrato)</span>' +
+            '<span class="meta"><strong>Preço indisponível.</strong> ' + why + '</span></div>';
+        }
+        var upd = d.priceUpdatedTs ? dateTimeLabel(d.priceUpdatedTs) : null;
+        var ago = d.priceUpdatedTs ? agoLabel(d.priceUpdatedTs) : "";
+        var staleBadge = d.priceStale
+          ? '<span class="badge-stale">Preço desatualizado</span>'
+          : '';
+        var staleNote = d.priceStale
+          ? '<p class="fineprint"><strong>Atenção:</strong> o preço não é atualizado ' + ago + ' — mais de 24 horas desde a última publicação. O valor em reais abaixo usa esse preço antigo.</p>'
+          : '';
+        return '<div class="oracle"><span class="k">Valor de referência (preço guardado no contrato)</span>' +
+          '<span class="price">R$ ' + d.price.toFixed(2).replace(".", ",") + ' <small style="font-size:.85rem;font-weight:600;color:var(--ink-3)">/ cota</small></span>' +
+          '<span class="meta">Total estimado: <strong>' + fmtR$(d.balance * d.price) + '</strong></span>' +
+          staleBadge +
+          '<span class="meta">Fonte: preço guardado no contrato, declarado pela emissora' + (upd ? ' · última atualização ' + upd + ' (' + ago + ')' : '') + '</span>' +
+          '<p class="fineprint">Um preço publicado não é prova de lastro: ele diz quanto a cota valeria segundo a emissora, não é uma cotização de mercado nem garante os ativos do fundo.</p>' + staleNote + '</div>';
+      }
+
+      /* Histórico da promessa: eventos Promessa desta carteira, em ordem.
+         Mostra a primeira promesa, quantas vezes o dono mudou o valor, e
+         por mudança a variação em cotas e em reais, separadas (o dinheiro
+         depende do preço — aqui, do preço de hoje). */
+      function promiseHistoryHTML(d) {
+        var pm = d.promiseMoves;
+        var head = '<p class="block-title">Histórico da promessa</p>';
+        if (!pm.length) {
+          return head + '<p class="chart-note">Nenhuma promessa registrada para esta carteira neste contrato. A promessa é um registro que a emissora escreve no contrato — se ela nunca prometeu nada a esta carteira, não há histórico aqui.</p>';
+        }
+        var first = pm[0];
+        var changes = pm.length - 1;
+        var current = d.promised === null ? first.amount : d.promised;
+        var rows = '<div class="cmp">' +
+          '<div class="cmp-row"><div class="ck">Primeira promessa<span class="cd">' + dateTimeLabel(first.ts) + ' · bloco ' + fmt(first.block) + '</span></div><div class="cv">' + fmtCotas(first.amount) + ' cotas</div></div>' +
+          '<div class="cmp-row"><div class="ck">Mudanças desde então<span class="cd">Cada mudança é uma transação nova da emissora, com data e valor próprios</span></div><div class="cv">' + changes + (changes === 1 ? ' vez' : ' vezes') + '</div></div>' +
+          '<div class="cmp-row"><div class="ck">Promessa atual<span class="cd">O valor que vale agora, lido do contrato</span></div><div class="cv">' + fmtCotas(current) + ' cotas</div></div></div>';
+        var detail = "";
+        if (changes > 0) {
+          var items = [];
+          for (var i = 1; i < pm.length; i++) {
+            var prev = pm[i - 1].amount, cur = pm[i].amount, delta = cur - prev;
+            var money = d.price === null ? null : delta * d.price;
+            var sign = delta >= 0 ? "+" : "−";
+            items.push('<div class="cmp-row"><div class="ck">Mudança ' + i + ' — ' + dateTimeLabel(pm[i].ts) + '<span class="cd">De ' + fmtCotas(prev) + ' para ' + fmtCotas(cur) + ' cotas</span></div><div class="cv">' + sign + fmtCotas(Math.abs(delta)) + ' cotas' + (money === null ? '' : ' · ' + sign + fmtR$(Math.abs(money))) + '</div></div>');
+          }
+          detail = '<div class="cmp">' + items.join("") + '</div>' +
+            '<p class="chart-note">O valor em reais de cada mudança usa o preço de hoje (R$ ' + (d.price === null ? '—' : d.price.toFixed(2).replace(".", ",")) + ' por cota). Se o preço mudar, o valor em dinheiro muda junto — a quantidade de cotas, não.</p>';
+        } else {
+          detail = '<p class="chart-note">A emissora ainda não mudou esta promessa. Se mudar, a mudança aparece aqui, com a data, a quantidade anterior e a nova — e o que isso representa em cotas e em reais.</p>';
+        }
+        return head + rows + detail;
       }
 
       function renderResult(addr) {
@@ -1002,23 +1128,19 @@
         if (d.balance === 0 && d.moves.length > 0) {
           main = '<div class="balance-row">' +
             '<div class="stat"><div class="k">Saldo atual</div><div class="v">0 <small>cotas</small></div><div class="d">Saldo bruto no contrato: <span class="mono">0</span> unidades</div></div>' +
-            '<div class="stat"><div class="k">Situação</div><div class="v" style="font-size:1.15rem;padding-top:8px;">Sem cotas hoje</div><div class="d">A carteira já teve cotas — veja a linha do tempo</div></div></div>' + check + costsHTML(d, addr);
+            '<div class="stat"><div class="k">Situação</div><div class="v" style="font-size:1.15rem;padding-top:8px;">Sem cotas hoje</div><div class="d">A carteira já teve cotas — veja a linha do tempo</div></div></div>' + check + oracleHTML(d) + docFormHTML(d) + compareHTML(d) + promiseHistoryHTML(d) + costsHTML(d, addr);
           resultEl.innerHTML = main + timelineHTML(d.movesDesc, addr);
+          bindResultControls(addr);
           return;
         }
         main = '<div class="balance-row">' +
-          '<div class="stat"><div class="k">Saldo da carteira</div><div class="v">' + fmtCotas(d.balance) + ' <small>cotas</small></div><div class="d">Saldo bruto no contrato: <span class="mono">' + fmt(d.rawBalance) + '</span> unidades (decimais: 6)</div></div>' +
+          '<div class="stat"><div class="k">Saldo da carteira</div><div class="v">' + fmtCotas(d.balance) + ' <small>cotas</small></div><div class="d">Saldo bruto no contrato: <span class="mono">' + fmtIntStr(d.rawBalanceStr) + '</span> unidades (decimais: 6)</div></div>' +
           (d.locked > 0
             ? '<div class="stat locked"><div class="k">Bloqueadas</div><div class="v">' + fmtCotas(d.locked) + ' <small>cotas</small></div><div class="d">Disponíveis para mover: ' + fmtCotas(available) + ' cotas</div></div>'
             : '<div class="stat"><div class="k">Disponíveis</div><div class="v">' + fmtCotas(available) + ' <small>cotas</small></div><div class="d">Nenhum bloqueio ativo nesta carteira</div></div>') +
           '</div>' + check +
-          '<div class="oracle"><span class="k">Valor de referência (preço declarado)</span>' +
-          '<span class="price">R$ ' + DECLARED_PRICE.toFixed(2).replace(".", ",") + ' <small style="font-size:.85rem;font-weight:600;color:var(--ink-3)">/ cota</small></span>' +
-          '<span class="meta">Total estimado: <strong>' + fmtR$(d.balance * DECLARED_PRICE) + '</strong></span>' +
-          '<span class="badge-stale">Dado externo de exemplo</span>' +
-          '<span class="meta">Fonte: preço declarado pelo fundo · ' + DECLARED_PRICE_DATE + ' · o contrato não guarda preço</span>' +
-          '<p class="fineprint">Um preço publicado não é prova de lastro: ele diz quanto a cota valeria segundo a fonte, não garante os ativos do fundo.</p></div>' +
-          docFormHTML(d) + compareHTML(d) + gainHTML(d) + chartHTML(d) + costsHTML(d, addr);
+          oracleHTML(d) +
+          docFormHTML(d) + compareHTML(d) + promiseHistoryHTML(d) + gainHTML(d) + chartHTML(d) + costsHTML(d, addr);
         resultEl.innerHTML = main + timelineHTML(d.movesDesc, addr);
         bindResultControls(addr);
       }
@@ -1035,7 +1157,7 @@
           var a = parseNum(pp.value), b = parseNum(dc.value), c = parseNum(dp.value);
           if (!isNaN(a) && a >= 0) docState.paidPrice = a;
           if (!isNaN(b) && b >= 0) docState.docCotas = b;
-          if (!isNaN(c) && c > 0) { DECLARED_PRICE = c; PRICE_HISTORY = priceHistory(); }
+          if (!isNaN(c) && c > 0) docState.simPrice = c; /* só a simulação local muda; o preço do contrato não */
           renderResult(addr);
         }
         [pp, dc, dp].forEach(function (el) { if (el) el.addEventListener("change", onChange); });
@@ -1072,6 +1194,7 @@
       function verify(addr) {
         currentAddr = addr;
         docState.docCotas = null;
+        docState.simPrice = null;
         verifyBtn.disabled = true;
         renderLoading();
         var latestBlock;
@@ -1080,26 +1203,43 @@
           return Promise.all([
             callAddr(SEL.balanceOf, addr),
             callAddr(SEL.bloqueado, addr),
-            callAddr(SEL.prometido, addr).catch(function () { return null; }), /* v2: não existe */
+            callAddr(SEL.prometido, addr).catch(function () { return null; }),
             ethCall(SEL.owner).then(function (h) { return BigInt(h); }).catch(function () { return null; }),
-            getLogsFor(addr, latestBlock)
+            callUint(SEL.precoPorCota).catch(function () { return null; }), /* preço em centavos; falha = erro honesto, nunca exemplo */
+            getLogsFor(addr, latestBlock),
+            getPriceLogs(latestBlock)
           ]);
         }).then(function (res) {
-          var rawBalance = res[0], rawLocked = res[1], rawPromised = res[2], ownerRaw = res[3], logs = res[4];
+          var rawBalance = res[0], rawLocked = res[1], rawPromised = res[2], ownerRaw = res[3], rawPrice = res[4], logs = res[5], priceLogs = res[6];
           return enrich(logs).then(function (enriched) {
-            var movesAsc = toMovements(enriched, addr);
-            currentData = {
-              rawBalance: Number(rawBalance),
-              balance: Number(rawBalance) / UNIT,
-              locked: Number(rawLocked) / UNIT,
-              promised: rawPromised === null ? null : Number(rawPromised) / UNIT,
-              owner: ownerRaw === null ? null : ("0x" + ownerRaw.toString(16).padStart(40, "0")),
-              moves: movesAsc,
-              movesAsc: movesAsc,
-              movesDesc: movesAsc.slice().reverse()
-            };
-            verifyBtn.disabled = false;
-            renderResult(addr);
+            return enrich(priceLogs).then(function (enrichedPrice) {
+              var movesAsc = toMovements(enriched, addr);
+              var pricePoints = pricePointsFromLogs(enrichedPrice);
+              var priceCents = rawPrice === null ? null : Number(rawPrice);
+              var priceSet = priceCents !== null && priceCents > 0; /* 0 = a emissora ainda não publicou preço */
+              var price = priceSet ? priceCents / 100 : null;
+              var lastPt = pricePoints.length ? pricePoints[pricePoints.length - 1] : null;
+              docState.simPrice = price;
+              currentData = {
+                rawBalanceStr: rawBalance.toString(),
+                balance: bigToCotas(rawBalance),
+                locked: bigToCotas(rawLocked),
+                promised: rawPromised === null ? null : bigToCotas(rawPromised),
+                owner: ownerRaw === null ? null : ("0x" + ownerRaw.toString(16).padStart(40, "0")),
+                priceCents: priceCents,
+                priceSet: priceSet,
+                price: price,
+                priceUpdatedTs: lastPt ? lastPt.ts : null,
+                priceStale: lastPt ? (Date.now() / 1000 - lastPt.ts > STALE_HOURS * 3600) : null,
+                pricePoints: pricePoints,
+                moves: movesAsc,
+                movesAsc: movesAsc,
+                movesDesc: movesAsc.slice().reverse(),
+                promiseMoves: movesAsc.filter(function (m) { return m.kind === "promise"; })
+              };
+              verifyBtn.disabled = false;
+              renderResult(addr);
+            });
           });
         }).catch(function () {
           verifyBtn.disabled = false;
@@ -1150,7 +1290,7 @@
           det.textContent = "contrato " + shortAddr(CONFIG.CONTRACT) + " · leitura via RPC público";
           if (res[2] !== null) {
             document.getElementById("techSupply").textContent =
-              fmtCotas(Number(res[2]) / UNIT) + " cotas (totalSupply lido da rede agora)";
+              fmtCotas(bigToCotas(res[2])) + " cotas (totalSupply lido da rede agora)";
           }
         }).catch(function () {
           dot.className = "conn-dot off";

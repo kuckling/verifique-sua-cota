@@ -41,7 +41,7 @@ Abra a demonstração no navegador (não precisa instalar nada nem conectar cart
 `CotaToken.sol` — ERC-20 (OpenZeppelin 5.x), 6 decimais (1.000.000 = 1 cota), com emissão, bloqueio, desbloqueio e resgate. A promessa de venda fica registrada em cadeia (`prometer`, só o dono), e o preço da cota também (`definirPreco`, só o dono).
 
 - Rede: Sepolia (chainId 11155111)
-- Contrato: ver a ficha técnica na página (endereço e bloco inicial no `CONFIG` do `index.html`)
+- Contrato (v3, ativo): [`0x2E135B6eFD08aFab7B19837887bCEF1fE09881e6`](https://sepolia.etherscan.io/address/0x2E135B6eFD08aFab7B19837887bCEF1fE09881e6) — bloco de deploy 12.234.950. A v2 (`0x4aA07b162a745c32f675fEa8b8455F1CE3b30338`) foi uma implantação de teste anterior.
 
 ## 🧪 Como testar
 
@@ -51,11 +51,11 @@ Abra a demonstração no navegador (não precisa instalar nada nem conectar cart
 
 **Cenário da demonstração (carteiras de teste):**
 
-- Emissor (dono): `0xADCbE6B3d8c8a8CD1BDbE5686Ec0cc48012518fC` — 1.000 cotas emitidas.
-- Investidor (Bruno): `0x30587c00C05ac997c7a8e0a321d8926aBC7Df369` — segunda conta na mesma MetaMask; transfira 200 cotas para ela.
+- Emissor (dono): `0xADCbE6B3d8c8a8CD1BDbE5686Ec0cc48012518fC` — 1.000 cotas emitidas, 200 transferidas a Bruno (saldo atual: 800).
+- Investidor (Bruno): `0x30587c00C05ac997c7a8e0a321d8926aBC7Df369` — segunda conta na mesma MetaMask; recebeu 200 cotas ([transação](https://sepolia.etherscan.io/tx/0xd109c90249d2da3ff15b1b1c1856a16fd74692d9b05c79010bafd11c72f2e9c0)).
 - Carteira vazia (Vacía): `0x39642fa4A4308835eE6Aaf83DdB4a35B43367EBD` — terceira conta na mesma MetaMask; saldo zero, para testar o caso sem cotas.
-- Prometa 300 cotas a Bruno com `prometer`: é o caso de divergência (300 prometidos vs. 200 reais) e a página sinaliza a diferença. **A diferença é intencional:** existe de propósito para demonstrar que a página detecta a divergência. Para o caso de coincidência, prometa 200.
-- Preço: `definirPreco(1200)` e depois `definirPreco(1247)` — histórico R$ 12,00 → R$ 12,47.
+- Promessa: 300 cotas prometidas a Bruno com `prometer` ([transação](https://sepolia.etherscan.io/tx/0x87cdc39fdb3f5bb70fbd3dcaf7f8e9feeec75a77dfd3eaf8f742b292f8149d62)) — é o caso de divergência (300 prometidos vs. 200 reais) e a página sinaliza a diferença. **A diferença é intencional:** existe de propósito para demonstrar que a página detecta a divergência. Para o caso de coincidência, prometa 200.
+- Preço: `definirPreco(1200)` e depois `definirPreco(1247)` — histórico R$ 12,00 → R$ 12,47 ([primeiro preço](https://sepolia.etherscan.io/tx/0xdaa09b25b32f6952c64e22a94eee68cfcecacd6ef3d84d1d6dd1241d6236a153) · [segundo preço](https://sepolia.etherscan.io/tx/0xb105624d4ab25c8c9e96d08fc49ef54e1874b329553899ea72238ed0a7101909)).
 
 **Dados fictícios declarados:** a promessa de 300 cotas é um cenário de demonstração, não uma promessa comercial real; as frases da seção "A vida de uma cota" são exemplos; o preço R$ 12,47 é declarado pela emissora (exemplo). Os saldos, eventos e taxas de gás são reais, lidos da Sepolia.
 
@@ -65,11 +65,19 @@ Abra a demonstração no navegador (não precisa instalar nada nem conectar cart
 
 ![Faucet: 0,05 Sepolia ETH na carteira](evidencia-faucet.png)
 
-- **Deploy:** contrato CotaToken implantado na Sepolia via Remix — transação confirmada. Contrato: [`0x4aA07b162a745c32f675fEa8b8455F1CE3b30338`](https://sepolia.etherscan.io/address/0x4aA07b162a745c32f675fEa8b8455F1CE3b30338)
+- **Deploy (v3, ativo):** contrato CotaToken v3 implantado na Sepolia via Remix — transação confirmada. Contrato: [`0x2E135B6eFD08aFab7B19837887bCEF1fE09881e6`](https://sepolia.etherscan.io/address/0x2E135B6eFD08aFab7B19837887bCEF1fE09881e6). Transação: [`0x943a379cfa11bc1a9213d455329db532f879644b1a1006fc346049787d20e3c7`](https://sepolia.etherscan.io/tx/0x943a379cfa11bc1a9213d455329db532f879644b1a1006fc346049787d20e3c7) (bloco 12.234.950, taxa 0,0165 SepoliaETH).
+
+- **Emissão (v3):** 1.000 cotas emitidas para a carteira do emissor. Transação: [`0xbcf35d6b0fa505a0bde471e3b7e309f6e63b1bafd39dbf79184bfdfa5566603b`](https://sepolia.etherscan.io/tx/0xbcf35d6b0fa505a0bde471e3b7e309f6e63b1bafd39dbf79184bfdfa5566603b) (bloco 12.235.014, gás 455.084 ≈ R$ 12,63).
+
+- **Promessa (v3):** 300 cotas prometidas a Bruno com `prometer`. Transação: [`0x87cdc39fdb3f5bb70fbd3dcaf7f8e9feeec75a77dfd3eaf8f742b292f8149d62`](https://sepolia.etherscan.io/tx/0x87cdc39fdb3f5bb70fbd3dcaf7f8e9feeec75a77dfd3eaf8f742b292f8149d62) (bloco 12.235.035).
+
+- **Preço (v3):** `definirPreco(1200)` = R$ 12,00 — transação [`0xdaa09b25b32f6952c64e22a94eee68cfcecacd6ef3d84d1d6dd1241d6236a153`](https://sepolia.etherscan.io/tx/0xdaa09b25b32f6952c64e22a94eee68cfcecacd6ef3d84d1d6dd1241d6236a153) (bloco 12.235.059); depois `definirPreco(1247)` = R$ 12,47 — transação [`0xb105624d4ab25c8c9e96d08fc49ef54e1874b329553899ea72238ed0a7101909`](https://sepolia.etherscan.io/tx/0xb105624d4ab25c8c9e96d08fc49ef54e1874b329553899ea72238ed0a7101909) (bloco 12.235.064).
+
+- **Transferência (v3):** 200 cotas do Emissor para Bruno. Transação: [`0xd109c90249d2da3ff15b1b1c1856a16fd74692d9b05c79010bafd11c72f2e9c0`](https://sepolia.etherscan.io/tx/0xd109c90249d2da3ff15b1b1c1856a16fd74692d9b05c79010bafd11c72f2e9c0) (bloco 12.235.090, gás 466.015 × 1,5 gwei ≈ 0,000699 ETH ≈ R$ 12,93).
+
+- **Implantação anterior (v2, teste):** contrato [`0x4aA07b162a745c32f675fEa8b8455F1CE3b30338`](https://sepolia.etherscan.io/address/0x4aA07b162a745c32f675fEa8b8455F1CE3b30338), emissão de 1.000 cotas na transação [`0xd1eae974c4f3656f9a1506aa3c57fadf1894c52e1c089a5334f2356002ce122f`](https://sepolia.etherscan.io/tx/0xd1eae974c4f3656f9a1506aa3c57fadf1894c52e1c089a5334f2356002ce122f) (bloco 12.227.632).
 
 ![Deploy do contrato no Remix](evidencia-deploy.png)
-
-- **Emissão:** 1.000 cotas emitidas para a carteira do emissor. Transação: [`0xd1eae974c4f3656f9a1506aa3c57fadf1894c52e1c089a5334f2356002ce122f`](https://sepolia.etherscan.io/tx/0xd1eae974c4f3656f9a1506aa3c57fadf1894c52e1c089a5334f2356002ce122f) (bloco 12.227.632).
 
 ![Emissão de 1.000 cotas](evidencia-mint.png)
 
