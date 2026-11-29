@@ -1,6 +1,6 @@
 # VSC — Verifique sua cota
 
-![VSC — Verifique sua cota](logo-vsc-320.png)
+![VSC — Verifique sua cota](logo-vsc-final.png)
 
 [![Testar a demonstração](https://img.shields.io/badge/Testar_a_demonstracao-Abrir_a_pagina-2ea44f?style=for-the-badge)](https://kuckling.github.io/verifique-sua-cota/)
 
@@ -53,7 +53,7 @@ Abra a demonstração no navegador (não precisa instalar nada nem conectar cart
 
 - Emissor (dono): `0xADCbE6B3d8c8a8CD1BDbE5686Ec0cc48012518fC` — 1.000 cotas emitidas.
 - Investidor (Bruno): segunda conta na mesma MetaMask — transfira 200 cotas para ela.
-- Prometa 300 cotas a Bruno com `prometer`: é o caso de divergência (300 prometidos vs. 200 reais) e a página sinaliza a diferença. Para o caso de coincidência, prometa 200.
+- Prometa 300 cotas a Bruno com `prometer`: é o caso de divergência (300 prometidos vs. 200 reais) e a página sinaliza a diferença. **A diferença é intencional:** existe de propósito para demonstrar que a página detecta a divergência. Para o caso de coincidência, prometa 200.
 - Preço: `definirPreco(1200)` e depois `definirPreco(1247)` — histórico R$ 12,00 → R$ 12,47.
 
 **Dados fictícios declarados:** a promessa de 300 cotas é um cenário de demonstração, não uma promessa comercial real; as frases da seção "A vida de uma cota" são exemplos; o preço R$ 12,47 é declarado pela emissora (exemplo). Os saldos, eventos e taxas de gás são reais, lidos da Sepolia.
