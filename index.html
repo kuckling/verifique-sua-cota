@@ -749,12 +749,12 @@
         var receipts = {}, times = {};
         var jobs = [];
         Object.keys(txs).forEach(function (tx) {
-          jobs.push(rpc("eth_getTransactionReceipt", [tx]).then(function (rc) { receipts[tx] = rc; }));
+          jobs.push(rpc("eth_getTransactionReceipt", [tx]).then(function (rc) { receipts[tx] = rc; }).catch(function () { /* uma falha isolada não derruba a consulta */ }));
         });
         Object.keys(blocks).forEach(function (bn) {
           jobs.push(rpc("eth_getBlockByNumber", [bn, false]).then(function (b) {
             if (b) times[bn] = hexToInt(b.timestamp);
-          }));
+          }).catch(function () { /* uma falha isolada não derruba a consulta */ }));
         });
         return Promise.all(jobs).then(function () {
           logs.forEach(function (l) {
@@ -839,16 +839,18 @@
           var newC = BigInt("0x" + (data.slice(64, 128) || "0"));
           pts.push({ ts: l._ts || 0, cents: Number(newC), oldCents: Number(oldC), block: hexToInt(l.blockNumber), tx: l.transactionHash, logIndex: hexToInt(l.logIndex) });
         });
-        pts.sort(function (a, b) { return a.ts - b.ts || a.block - b.block || a.logIndex - b.logIndex; });
+        pts.sort(function (a, b) { return a.block - b.block || a.logIndex - b.logIndex || a.ts - b.ts; });
         return pts;
       }
 
-      /* Saldo da carteira ao fim de cada dia (reconstruído dos movimentos). */
-      function balanceAt(date, movesAsc) {
-        var end = date.getTime() / 1000 + 86399;
+      /* Saldo da carteira no instante do ponto (reconstruído dos movimentos).
+         Antes usava o fim do dia, o que mostrava um saldo que a carteira
+         ainda não tinha na hora do ponto (ex.: Bruno às 00:19, antes de
+         receber as cotas às 00:26). */
+      function balanceAt(ts, movesAsc) {
         var bal = 0;
         movesAsc.forEach(function (m) {
-          if (m.ts > end) return;
+          if (m.ts > ts) return;
           if (m.event !== "Transfer") return;
           var raw = m.raw, from = topicAddr(raw.topics[1]), to = topicAddr(raw.topics[2]);
           var v = bigToCotas(BigInt(raw.data));
@@ -982,7 +984,7 @@
             : 'Ainda não há registros de preço neste contrato para desenhar a gráfica.') + '</p>';
         }
         var movesAsc = d.moves.slice();
-        var vals = pts.map(function (pt) { return pt.price * balanceAt(pt.date, movesAsc); });
+        var vals = pts.map(function (pt) { return pt.price * balanceAt(pt.ts, movesAsc); });
         var basis = docState.paidPrice * d.balance;
         var W = 640, H = 216, padT = 18, padB = 24, padX = 8;
         var all = vals.concat([basis]);
