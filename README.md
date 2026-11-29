@@ -1,6 +1,6 @@
 # VSC — Verifique sua cota
 
-![VSC — Verifique sua cota](logo-vsc-final.png)
+![VSC — Verifique sua cota](logo-vsc-320.png)
 
 [![Testar a demonstração](https://img.shields.io/badge/Testar_a_demonstracao-Abrir_a_pagina-2ea44f?style=for-the-badge)](https://kuckling.github.io/verifique-sua-cota/)
 
