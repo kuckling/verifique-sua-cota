@@ -73,6 +73,10 @@ Abra a demonstração no navegador (não precisa instalar nada nem conectar cart
 
 ![Emissão de 1.000 cotas](evidencia-mint.png)
 
+- **Carteiras de teste:** as três contas na mesma MetaMask — Emisor (dono), Bruno (investidor) e Vacía (saldo zero).
+
+![Carteiras de teste no MetaMask](evidencia-carteiras.png)
+
 ## ⚠️ Limitações
 
 - **Custódia no banco:** a página só verifica carteiras públicas de autocustódia (como MetaMask). Quem compra cripto pelo app do próprio banco não tem um endereço próprio na cadeia: o banco guarda os ativos nas suas carteiras e o cliente só vê um saldo no app. Não há um endereço `0x...` para consultar — a única prova é o que o banco mostra.
@@ -98,7 +102,7 @@ Este projeto foi feito com assistência de IA: Muse (TEC-No'j) para compreensão
 - `logo-vsc-320.png` — o logo VSC (320×320, usado no topo deste README).
 - `captura-inicio.png` — captura da página ao vivo (início, conectada à Sepolia).
 - `captura-ciclo.png` — captura da página ao vivo (o ciclo de vida de uma cota).
-- `evidencia-faucet.png`, `evidencia-deploy.png`, `evidencia-mint.png` — capturas de evidência (faucet, deploy e emissão).
+- `evidencia-faucet.png`, `evidencia-deploy.png`, `evidencia-mint.png`, `evidencia-carteiras.png` — capturas de evidência (faucet, deploy, emissão e carteiras de teste).
 
 ## 📜 Licença
 
