@@ -579,6 +579,9 @@
       function fmtCotas(n) {
         return n.toLocaleString("pt-BR", { maximumFractionDigits: 6 });
       }
+      function fmtEth(n) {
+        return n.toLocaleString("pt-BR", { maximumFractionDigits: 6 });
+      }
       function fmtR$(v) { return "R$ " + v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
       function shortAddr(a) { return a.slice(0, 6) + "…" + a.slice(-4); }
       function padAddr(a) { return "000000000000000000000000" + a.replace(/^0x/i, "").toLowerCase(); }
@@ -958,6 +961,7 @@
         var verdict;
         var docOk = Math.abs(docCotas - d.balance) < 1e-9;
         var promOk = d.promised === null ? null : Math.abs(d.promised - d.balance) < 1e-9;
+        var shortfall = "";
         if (docOk && promOk !== false) {
           verdict = '<div class="checkline ok">' + CHECK_SVG + '<div><strong>Confere.</strong> O saldo real da carteira bate com ' + (d.promised === null ? 'o que o seu documento promete.' : 'a promessa gravada na rede e com o seu documento.') + '</div></div>';
         } else {
@@ -965,12 +969,24 @@
           if (!docOk) parts.push('o seu documento promete ' + fmtCotas(docCotas) + ' cotas, mas a carteira tem ' + fmtCotas(d.balance));
           if (promOk === false) parts.push('a promessa gravada na rede é de ' + fmtCotas(d.promised) + ' cotas, mas a carteira tem ' + fmtCotas(d.balance));
           verdict = '<div class="checkline bad">' + X_SVG + '<div><strong>Divergência encontrada:</strong> ' + parts.join('; ') + '. Guarde esta tela: ela é a sua evidência.</div></div>';
+          /* Perda oculta: a promessa não cumprida deixa de fora cotas que
+             teriam valor — e ganho — hoje. Só existe quando prometeram mais
+             do que a carteira tem; sem preço, mostra só a quantidade. */
+          if (promOk === false && d.promised > d.balance) {
+            var missing = d.promised - d.balance;
+            var missingValue = d.price === null ? null : missing * d.price;
+            var missingGain = d.price === null ? null : missing * (d.price - docState.paidPrice);
+            shortfall = '<p class="chart-note">O que falta por causa da promessa não cumprida: <strong>' + fmtCotas(missing) + ' cotas</strong>' +
+              (missingValue === null ? '.' : ' — valem <strong>' + fmtR$(missingValue) + '</strong> ao preço de hoje.') +
+              (missingGain === null ? '' : ' O ganho que essas cotas teriam gerado é <strong>' + fmtR$(missingGain) + '</strong> — se você as tivesse recebido e pago a ' + fmtR$(docState.paidPrice) + ' cada uma, como as outras.') +
+              ' É uma perda que o bloco do ganho não mostra: lá só entra o que você recebeu.</p>';
+          }
         }
         return '<p class="block-title">Prometido × documento × saldo real</p>' +
           '<div class="cmp">' + promisedRow +
           '<div class="cmp-row"><div class="ck">O seu documento<span class="cd">O que você digita acima, do papel ou do aplicativo onde comprou</span></div><div class="cv">' + fmtCotas(docCotas) + ' cotas</div></div>' +
           '<div class="cmp-row"><div class="ck">Saldo real na rede<span class="cd">Lido agora do contrato, sem intermediário</span></div><div class="cv">' + fmtCotas(d.balance) + ' cotas</div></div>' +
-          '</div>' + verdict;
+          '</div>' + verdict + shortfall;
       }
 
       function gainHTML(d) {
@@ -985,14 +1001,18 @@
         var pct = basis ? (diff / basis) * 100 : 0;
         var cls = diff >= 0 ? "delta-up" : "delta-down";
         var sign = diff >= 0 ? "+" : "−";
+        var promiseNote = (d.promised !== null && d.promised > d.balance)
+          ? ' A emissora prometeu ' + fmtCotas(d.promised) + ' cotas e você tem ' + fmtCotas(d.balance) + ' — essa diferença de ' + fmtCotas(d.promised - d.balance) + ' cotas aparece no comparador (Prometido × documento × saldo real), não neste ganho.'
+          : '';
         return '<p class="block-title">O seu dinheiro: quanto tinha e quanto tem</p>' +
-          '<div class="phrase"><span>Em palavras simples</span>Você colocou ' + fmtR$(basis) + ' neste fundo. Hoje, esse dinheiro vale ' + fmtR$(value) + ': você está ' + (diff >= 0 ? 'ganhando ' : 'perdendo ') + fmtR$(Math.abs(diff)) + ' (' + Math.abs(pct).toFixed(1).replace(".", ",") + '%).</div>' +
+          '<div class="phrase"><span>Em palavras simples</span>Você colocou ' + fmtR$(basis) + ' neste fundo, pelas ' + fmtCotas(d.balance) + ' cotas que você recebeu. Hoje, esse dinheiro vale ' + fmtR$(value) + ': você está ' + (diff >= 0 ? 'ganhando ' : 'perdendo ') + fmtR$(Math.abs(diff)) + ' (' + Math.abs(pct).toFixed(1).replace(".", ",") + '%).</div>' +
           '<div class="balance-row">' +
           '<div class="stat"><div class="k">Você pagou</div><div class="v" style="font-size:1.35rem;padding-top:4px;">' + fmtR$(basis) + '</div><div class="d">Pelas ' + fmtCotas(d.balance) + ' cotas de hoje, a ' + fmtR$(docState.paidPrice) + ' cada uma (dado do seu documento)</div></div>' +
           '<div class="stat"><div class="k">Vale hoje</div><div class="v" style="font-size:1.35rem;padding-top:4px;">' + fmtR$(value) + '</div><div class="d">Ao preço de hoje: ' + fmtR$(sim) + ' por cota' + (sim !== d.price ? ' (simulação — o preço do contrato é ' + fmtR$(d.price) + ')' : ' (lido do contrato)') + '</div></div>' +
           '<div class="stat"><div class="k">Ganho / perda</div><div class="v ' + cls + '" style="font-size:1.35rem;padding-top:4px;">' + sign + fmtR$(Math.abs(diff)) + '</div><div class="d">' + sign + Math.abs(pct).toFixed(1).replace(".", ",") + '% sobre o que você pagou — depende do preço, que pode mudar</div></div>' +
           '</div>' +
-          '<p class="chart-note">Diferente de uma poupança no banco, aqui <strong>não há juros fixos nem ganho garantido</strong>: o valor varia com os ativos do fundo e com o preço declarado, que pode mudar.</p>';
+          '<p class="chart-note">Diferente de uma poupança no banco, aqui <strong>não há juros fixos nem ganho garantido</strong>: o valor varia com os ativos do fundo e com o preço declarado, que pode mudar.</p>' +
+          '<p class="chart-note">Este ganho é só sobre as cotas que você recebeu.' + promiseNote + '</p>';
       }
 
       function chartHTML(d) {
@@ -1137,6 +1157,29 @@
         return head + rows + detail;
       }
 
+      /* Saldo em ETH da carteira: lido da rede (eth_getBalance), não do
+         contrato. O ETH é o dinheiro que paga o gas — sem ele, a carteira
+         não consegue mover as cotas, mesmo tendo saldo. Se a leitura
+         falhar, mostra o erro — nunca inventa um saldo. */
+      function ethBalanceHTML(d) {
+        var head = '<p class="block-title">Seu saldo em ETH</p>';
+        if (d.ethBalance === null) {
+          return head + '<p class="chart-note">Não foi possível ler o saldo em ETH agora (a leitura falhou). O saldo em cotas e os movimentos acima foram lidos normalmente — verifique de novo para tentar ler o ETH.</p>';
+        }
+        var reais = d.ethBalance * ETH_BRL;
+        var cambio = ETH_BRL_LIVE
+          ? 'CoinGecko, em tempo real'
+          : 'exemplo — o preço em tempo real não respondeu';
+        var note = d.ethBalance === 0
+          ? '<p class="fineprint"><strong>Atenção:</strong> com 0 ETH, você não consegue transferir nem resgatar suas cotas — mesmo tendo saldo. Para mover qualquer coisa, a carteira precisa receber ETH primeiro (por exemplo, da torneira da rede de teste).</p>'
+          : '<p class="fineprint">Com esse saldo, você consegue pagar o gas das movimentações. Cada movimentação custa uma fração pequena de ETH; o valor exato aparece no recibo de cada uma, na linha do tempo.</p>';
+        return head +
+          '<div class="oracle"><span class="k">ETH na carteira (rede Sepolia)</span>' +
+          '<span class="price">' + fmtEth(d.ethBalance) + ' <small style="font-size:.85rem;font-weight:600;color:var(--ink-3)">ETH</small></span>' +
+          '<span class="meta">Valor aproximado: <strong>' + fmtR$(reais) + '</strong> (' + cambio + ')</span>' +
+          '<p class="fineprint">O ETH não é o investimento: é o dinheiro que paga o gas de cada movimentação, direto da sua carteira.</p>' + note + '</div>';
+      }
+
       function renderResult(addr) {
         var d = currentData;
         if (!d) return;
@@ -1158,13 +1201,13 @@
         if (d.balance === 0 && d.moves.length === 0) {
           main = '<div class="state-card zero"><strong>Saldo zero — e isto é uma resposta válida.</strong>' +
             '<p>Esta carteira não tem cotas neste contrato e nenhum movimento foi encontrado na rede. «Zero» é diferente de «erro»: a consulta funcionou, a resposta é que não há nada aqui.</p></div>';
-          resultEl.innerHTML = main;
+          resultEl.innerHTML = main + ethBalanceHTML(d);
           return;
         }
         if (d.balance === 0 && d.moves.length > 0) {
           main = '<div class="balance-row">' +
             '<div class="stat"><div class="k">Saldo atual</div><div class="v">0 <small>cotas</small></div><div class="d">Saldo bruto no contrato: <span class="mono">0</span> unidades</div></div>' +
-            '<div class="stat"><div class="k">Situação</div><div class="v" style="font-size:1.15rem;padding-top:8px;">Sem cotas hoje</div><div class="d">A carteira já teve cotas — veja a linha do tempo</div></div></div>' + check + oracleHTML(d) + docFormHTML(d) + compareHTML(d) + promiseHistoryHTML(d) + costsHTML(d, addr);
+            '<div class="stat"><div class="k">Situação</div><div class="v" style="font-size:1.15rem;padding-top:8px;">Sem cotas hoje</div><div class="d">A carteira já teve cotas — veja a linha do tempo</div></div></div>' + ethBalanceHTML(d) + check + oracleHTML(d) + docFormHTML(d) + compareHTML(d) + promiseHistoryHTML(d) + costsHTML(d, addr);
           resultEl.innerHTML = main + timelineHTML(d.movesDesc, addr);
           bindResultControls(addr);
           return;
@@ -1174,7 +1217,7 @@
           (d.locked > 0
             ? '<div class="stat locked"><div class="k">Bloqueadas</div><div class="v">' + fmtCotas(d.locked) + ' <small>cotas</small></div><div class="d">Disponíveis para mover: ' + fmtCotas(available) + ' cotas</div></div>'
             : '<div class="stat"><div class="k">Disponíveis</div><div class="v">' + fmtCotas(available) + ' <small>cotas</small></div><div class="d">Nenhum bloqueio ativo nesta carteira</div></div>') +
-          '</div>' + check +
+          '</div>' + ethBalanceHTML(d) + check +
           oracleHTML(d) +
           docFormHTML(d) + compareHTML(d) + promiseHistoryHTML(d) + gainHTML(d) + chartHTML(d) + costsHTML(d, addr);
         resultEl.innerHTML = main + timelineHTML(d.movesDesc, addr);
@@ -1207,7 +1250,7 @@
       }
 
       function renderLoading() {
-        resultEl.innerHTML = '<div class="result-loading"><div class="spin" aria-hidden="true"></div>Lendo o contrato na rede Sepolia…<br><span style="font-size:.85rem">Saldo, eventos e recibos de gas, direto do RPC público.</span></div>';
+        resultEl.innerHTML = '<div class="result-loading"><div class="spin" aria-hidden="true"></div>Lendo o contrato na rede Sepolia…<br><span style="font-size:.85rem">Saldo, saldo em ETH, eventos e recibos de gas, direto do RPC público.</span></div>';
       }
       function renderEmpty() {
         resultEl.innerHTML = '<div class="state-card zero"><strong>Nenhuma carteira consultada ainda.</strong>' +
@@ -1244,10 +1287,11 @@
             callUint(SEL.precoPorCota).catch(function () { return null; }), /* preço em centavos; falha = erro honesto, nunca exemplo */
             getLogsFor(addr, latestBlock),
             getPriceLogs(latestBlock),
-            fetchEthBrl()
+            fetchEthBrl(),
+            rpc("eth_getBalance", [addr, "latest"]).then(function (h) { return BigInt(h); }).catch(function () { return null; }) /* saldo em ETH; falha = mostra o erro, nunca quebra a consulta */
           ]);
         }).then(function (res) {
-          var rawBalance = res[0], rawLocked = res[1], rawPromised = res[2], ownerRaw = res[3], rawPrice = res[4], logs = res[5], priceLogs = res[6], liveBrl = res[7];
+          var rawBalance = res[0], rawLocked = res[1], rawPromised = res[2], ownerRaw = res[3], rawPrice = res[4], logs = res[5], priceLogs = res[6], liveBrl = res[7], rawEth = res[8];
           applyRate(liveBrl); /* câmbio em tempo real; se falhar, segue o exemplo */
           return enrich(logs).then(function (enriched) {
             return enrich(priceLogs).then(function (enrichedPrice) {
@@ -1262,6 +1306,7 @@
                 rawBalanceStr: rawBalance.toString(),
                 balance: bigToCotas(rawBalance),
                 locked: bigToCotas(rawLocked),
+                ethBalance: rawEth === null ? null : bigToEth(rawEth),
                 promised: rawPromised === null ? null : bigToCotas(rawPromised),
                 owner: ownerRaw === null ? null : ("0x" + ownerRaw.toString(16).padStart(40, "0")),
                 priceCents: priceCents,

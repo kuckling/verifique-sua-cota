@@ -18,13 +18,14 @@ Projeto do HackLab Glina 2026 — desafio 5: "O que é a minha cota, afinal?" �
 - 📈 **Gráfica do valor em 30 dias** (7 / 30 / 90 dias)
 - 🧾 **Linha do tempo dos movimentos**, com evidência técnica e link para o Etherscan
 - ⛽ **Cobros: o gás de cada movimento** e o total
+- 🔑 **Saldo em ETH da carteira** — quanto ETH ela tem para pagar o gás, em ETH e em reais; com 0 ETH, a página avisa que não dá para mover as cotas
 - ⚖️ **Comparador:** o prometido em cadeia, o que você traz no seu documento e o saldo real
 
 ## ✨ Diferenciais
 
-- **Promessa em cadeia + comparação em três vias:** a promessa de venda fica registrada no contrato (`prometer`, só o dono) e a página mostra lado a lado o prometido em cadeia, o que o investidor traz no seu documento e o saldo real — e sinaliza a diferença quando não batem.
+- **Promessa em cadeia + comparação em três vias:** a promessa de venda fica registrada no contrato (`prometer`, só o dono) e a página mostra lado a lado o prometido em cadeia, o que o investidor traz no seu documento e o saldo real — e sinaliza a diferença quando não batem. Quando a promessa não se cumpre, a página mostra em reais o que falta: quantas cotas não chegaram, quanto valem ao preço de hoje e o ganho que elas teriam gerado — a perda oculta que o bloco do ganho não mostra.
 - **Preço em cadeia (oráculo):** o preço da cota é publicado no contrato (`definirPreco`, só o dono), com histórico nos eventos `PrecoAtualizado`. A cadeia prova QUANDO o preço foi declarado, não que seja justo nem que haja lastro.
-- **Gás como cobro ao investidor:** a página explica o que é o gás em linguagem simples, mostra o gás de cada movimento e o total por carteira em reais — ao câmbio atual do ETH (CoinGecko, em tempo real), e mostra se o câmbio está ao vivo ou é o exemplo — e avisa que sem ETH na carteira não dá para mover as cotas. Também avisa das taxas embutidas no preço (como a administração anual) que nunca aparecem na cadeia.
+- **Gás como cobro ao investidor:** a página explica o que é o gás em linguagem simples, mostra o gás de cada movimento e o total por carteira em reais — ao câmbio atual do ETH (CoinGecko, em tempo real), e mostra se o câmbio está ao vivo ou é o exemplo — e avisa que sem ETH na carteira não dá para mover as cotas. A página também mostra o saldo em ETH da carteira, com o valor aproximado em reais: com 0 ETH, o aviso é direto — não dá para transferir nem resgatar as cotas. Também avisa das taxas embutidas no preço (como a administração anual) que nunca aparecem na cadeia.
 
 ## Como usar
 
@@ -51,8 +52,8 @@ Abra a demonstração no navegador (não precisa instalar nada nem conectar cart
 
 **Cenário da demonstração (carteiras de teste):**
 
-- Emissor (dono): `0xADCbE6B3d8c8a8CD1BDbE5686Ec0cc48012518fC` — 1.000 cotas emitidas, 200 transferidas a Bruno (saldo atual: 800).
-- Investidor (Bruno): `0x30587c00C05ac997c7a8e0a321d8926aBC7Df369` — segunda conta na mesma MetaMask; recebeu 200 cotas ([transação](https://sepolia.etherscan.io/tx/0xd109c90249d2da3ff15b1b1c1856a16fd74692d9b05c79010bafd11c72f2e9c0)).
+- Emissor (dono): `0xADCbE6B3d8c8a8CD1BDbE5686Ec0cc48012518fC` — 1.000 cotas emitidas, 200 transferidas a Bruno (saldo atual: 800). Saldo em ETH: 0,0148.
+- Investidor (Bruno): `0x30587c00C05ac997c7a8e0a321d8926aBC7Df369` — segunda conta na mesma MetaMask; recebeu 200 cotas ([transação](https://sepolia.etherscan.io/tx/0xd109c90249d2da3ff15b1b1c1856a16fd74692d9b05c79010bafd11c72f2e9c0)). Saldo em ETH: 0 — mesmo com 200 cotas, não consegue mover nada sem ETH.
 - Carteira vazia (Vacía): `0x39642fa4A4308835eE6Aaf83DdB4a35B43367EBD` — terceira conta na mesma MetaMask; saldo zero, para testar o caso sem cotas.
 - Promessa: 300 cotas prometidas a Bruno com `prometer` ([transação](https://sepolia.etherscan.io/tx/0x87cdc39fdb3f5bb70fbd3dcaf7f8e9feeec75a77dfd3eaf8f742b292f8149d62)) — é o caso de divergência (300 prometidos vs. 200 reais) e a página sinaliza a diferença. **A diferença é intencional:** existe de propósito para demonstrar que a página detecta a divergência. Para o caso de coincidência, prometa 200.
 - Preço: `definirPreco(1200)` e depois `definirPreco(1247)` — histórico R$ 12,00 → R$ 12,47 ([primeiro preço](https://sepolia.etherscan.io/tx/0xdaa09b25b32f6952c64e22a94eee68cfcecacd6ef3d84d1d6dd1241d6236a153) · [segundo preço](https://sepolia.etherscan.io/tx/0xb105624d4ab25c8c9e96d08fc49ef54e1874b329553899ea72238ed0a7101909)).
