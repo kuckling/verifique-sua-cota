@@ -26,6 +26,7 @@ Projeto do HackLab Glina 2026 — desafio 5: "O que é a minha cota, afinal?" �
 - **Promessa em cadeia + comparação em três vias:** a promessa de venda fica registrada no contrato (`prometer`, só o dono) e a página mostra lado a lado o prometido em cadeia, o que o investidor traz no seu documento e o saldo real — e sinaliza a diferença quando não batem. Quando a promessa não se cumpre, a página mostra em reais o que falta: quantas cotas não chegaram, quanto valem ao preço de hoje e o ganho que elas teriam gerado — a perda oculta que o bloco do ganho não mostra.
 - **Preço em cadeia (oráculo):** o preço da cota é publicado no contrato (`definirPreco`, só o dono), com histórico nos eventos `PrecoAtualizado`. A cadeia prova QUANDO o preço foi declarado, não que seja justo nem que haja lastro.
 - **Gás como cobro ao investidor:** a página explica o que é o gás em linguagem simples, mostra o gás de cada movimento e o total por carteira em reais — ao câmbio atual do ETH (CoinGecko, em tempo real), e mostra se o câmbio está ao vivo ou é o exemplo — e avisa que sem ETH na carteira não dá para mover as cotas. A página também mostra o saldo em ETH da carteira, com o valor aproximado em reais: com 0 ETH, o aviso é direto — não dá para transferir nem resgatar as cotas. Também avisa das taxas embutidas no preço (como a administração anual) que nunca aparecem na cadeia.
+- **Leitura com respaldo (dois RPCs):** a página lê todos os dados da cadeia direto de dois endpoints públicos da Sepolia — [Tenderly](https://sepolia.gateway.tenderly.co) primeiro e [PublicNode](https://ethereum-sepolia-rpc.publicnode.com) como respaldo. Os dois dão os mesmos dados (saldo, bloqueios, promessa, preço, eventos, saldo em ETH, recibos de gas) e a página não precisa de cadastro, chave nem servidor próprio: se o primeiro não responde, ela tenta o segundo sozinha. E se uma parte da leitura falhar, a página mostra o que chegou e marca o que faltou, com botão para tentar de novo — em vez de uma tela de erro vazia.
 
 ## Como usar
 
@@ -91,6 +92,7 @@ Abra a demonstração no navegador (não precisa instalar nada nem conectar cart
 - **Custódia no banco:** a página só verifica carteiras públicas de autocustódia (como MetaMask). Quem compra cripto pelo app do próprio banco não tem um endereço próprio na cadeia: o banco guarda os ativos nas suas carteiras e o cliente só vê um saldo no app. Não há um endereço `0x...` para consultar — a única prova é o que o banco mostra.
 - **Preço em cadeia:** o contrato guarda o preço da cota em centavos de real (`precoPorCota`, atualizado com `definirPreco`, só o dono), com histórico nos eventos `PrecoAtualizado`. O preço é declarado pela emissora: estar em cadeia prova QUANDO foi declarado, não que seja justo nem que haja lastro. O valor em dinheiro usa esse preço (exemplo: R$ 12,47).
 - **Cobros embutidos:** taxas como a administração anual vão embutidas no preço e nunca aparecem na cadeia. A página mostra o gás de cada movimento (o que dá para ver) e avisa do que não dá para ver. O valor em reais do gás é convertido ao câmbio do momento da consulta, não ao câmbio do dia do movimento.
+- **Disponibilidade dos RPCs públicos:** os endpoints gratuitos da Sepolia podem ficar indisponíveis por alguns minutos. Quando isso acontece, a página avisa honestamente e basta tentar de novo.
 
 ## 🔮 Trabalho futuro
 
@@ -105,6 +107,9 @@ Este projeto foi feito com assistência de IA: Muse (TEC-No'j) para compreensão
 
 - `index.html` — a página completa (HTML + CSS + JS em um só arquivo).
 - `CotaToken.sol` — o contrato (ERC-20, OpenZeppelin 5.x).
+- `CotaToken-abi.json` — a ABI do contrato (gerada do `CotaToken.sol` com solc 0.8.39).
+- `CASOS_DE_TESTE.md` — os casos de teste da guia (como reproduzir, o esperado e o verificado).
+- `test-saldo-eth.js`, `test-resiliencia.js` — testes automatizados (Node.js, sem rede real): `node test-saldo-eth.js`, `node test-resiliencia.js`.
 - `README.md` — este arquivo.
 - `LICENSE` — MIT.
 - `logo-vsc-final.png` — o logo VSC (alta resolução).

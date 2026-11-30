@@ -700,17 +700,52 @@
         });
         return chain;
       }
+      /* Reintento: uma chamada pode falhar por saturação do RPC público.
+         Tentar de novo antes de desistir — a rpc() já alterna entre os
+         dois endpoints, então cada tentativa usa os dois. Sem isso, uma
+         falha isolada derruba a consulta inteira. */
+      function rpcRetry(method, params, tries) {
+        tries = tries || 2;
+        return rpc(method, params).catch(function (e) {
+          if (tries <= 1) throw e;
+          return new Promise(function (res) { setTimeout(res, 400); }).then(function () {
+            return rpcRetry(method, params, tries - 1);
+          });
+        });
+      }
+      /* Validação defensiva: só converter quando a resposta é uma
+         string hexadecimal válida (0x + pelo menos um dígito hex).
+         Uma resposta estranha (null, texto vazio, caracteres inválidos)
+         vira null — nunca quebra a consulta. */
+      function isHex(h) {
+        return typeof h === "string" && /^0x[0-9a-fA-F]+$/.test(h);
+      }
+      function toBigIntHex(h) {
+        return isHex(h) ? BigInt(h) : null;
+      }
       function ethCall(data) {
         return rpc("eth_call", [{ to: CONFIG.CONTRACT, data: data }, "latest"]);
       }
+      function ethCallRetry(data) {
+        return rpcRetry("eth_call", [{ to: CONFIG.CONTRACT, data: data }, "latest"]);
+      }
       function callAddr(selector, addr) {
-        return ethCall(selector + padAddr(addr)).then(function (h) { return BigInt(h); });
+        return ethCall(selector + padAddr(addr)).then(function (h) { return toBigIntHex(h); });
+      }
+      function callAddrRetry(selector, addr) {
+        return ethCallRetry(selector + padAddr(addr)).then(function (h) { return toBigIntHex(h); });
       }
       function callUint(selector) {
-        return ethCall(selector).then(function (h) { return BigInt(h); });
+        return ethCall(selector).then(function (h) { return toBigIntHex(h); });
+      }
+      function callUintRetry(selector) {
+        return ethCallRetry(selector).then(function (h) { return toBigIntHex(h); });
       }
 
-      /* Logs da carteira, do bloco de implantação até hoje, em faixas. */
+      /* Logs da carteira, do bloco de implantação até hoje, em faixas.
+         Se uma faixa falhar (RPC saturado), ela é marcada como parcial e
+         a consulta segue com o que chegou — nunca derruba tudo. */
+      var logsPartial = false, priceLogsPartial = false;
       function getLogsFor(addr, latestBlock) {
         var w = "0x" + padAddr(addr);
         var filters = [
@@ -728,12 +763,13 @@
             jobs.push(rpc("eth_getLogs", [{
               address: CONFIG.CONTRACT, topics: topics,
               fromBlock: "0x" + from.toString(16), toBlock: "0x" + to.toString(16)
-            }]));
+            }]).catch(function () { logsPartial = true; return null; }));
           }
         });
         return Promise.all(jobs).then(function (parts) {
           var seen = {}, out = [];
           parts.forEach(function (logs) {
+            if (!logs) return;
             logs.forEach(function (l) {
               var key = l.transactionHash + ":" + l.logIndex;
               if (!seen[key]) { seen[key] = 1; out.push(l); }
@@ -757,11 +793,12 @@
           jobs.push(rpc("eth_getLogs", [{
             address: CONFIG.CONTRACT, topics: [TOPIC.PrecoAtualizado],
             fromBlock: "0x" + from.toString(16), toBlock: "0x" + to.toString(16)
-          }]));
+          }]).catch(function () { priceLogsPartial = true; return null; }));
         }
         return Promise.all(jobs).then(function (parts) {
           var seen = {}, out = [];
           parts.forEach(function (logs) {
+            if (!logs) return;
             logs.forEach(function (l) {
               var key = l.transactionHash + ":" + l.logIndex;
               if (!seen[key]) { seen[key] = 1; out.push(l); }
@@ -775,6 +812,22 @@
         });
       }
 
+      /* Lotes: executa as tarefas em grupos de no máximo 4 por vez, para
+         não disparar dezenas de chamadas ao mesmo tempo no RPC público.
+         As consultas de logs são poucas e ficam em paralelo; só o enrich
+         (um recibo e um bloco por transação) é limitado — é a parte que
+         cresce com a quantidade de movimentos. */
+      function runBatched(fns, limit) {
+        var i = 0;
+        function next() {
+          if (i >= fns.length) return Promise.resolve();
+          var batch = fns.slice(i, i + limit);
+          i += limit;
+          return Promise.all(batch.map(function (fn) { return fn(); })).then(next);
+        }
+        return next();
+      }
+
       /* Recibos (gas) e carimbos de tempo, uma vez por transação/bloco. */
       function enrich(logs) {
         var txs = {}, blocks = {};
@@ -783,16 +836,20 @@
           if (!l.blockTimestamp) blocks[l.blockNumber] = 1;
         });
         var receipts = {}, times = {};
-        var jobs = [];
+        var fns = [];
         Object.keys(txs).forEach(function (tx) {
-          jobs.push(rpc("eth_getTransactionReceipt", [tx]).then(function (rc) { receipts[tx] = rc; }));
+          fns.push(function () {
+            return rpc("eth_getTransactionReceipt", [tx]).then(function (rc) { receipts[tx] = rc; }).catch(function () {});
+          });
         });
         Object.keys(blocks).forEach(function (bn) {
-          jobs.push(rpc("eth_getBlockByNumber", [bn, false]).then(function (b) {
-            if (b) times[bn] = hexToInt(b.timestamp);
-          }));
+          fns.push(function () {
+            return rpc("eth_getBlockByNumber", [bn, false]).then(function (b) {
+              if (b) times[bn] = hexToInt(b.timestamp);
+            }).catch(function () {});
+          });
         });
-        return Promise.all(jobs).then(function () {
+        return runBatched(fns, 4).then(function () {
           logs.forEach(function (l) {
             l._ts = l.blockTimestamp ? hexToInt(l.blockTimestamp) : (times[l.blockNumber] || 0);
             l._receipt = receipts[l.transactionHash] || null;
@@ -811,7 +868,9 @@
         });
         logs.forEach(function (l) {
           var t0 = l.topics[0];
-          var amountNum = bigToCotas(BigInt(l.data));
+          var amountBi = toBigIntHex(l.data);
+          if (amountBi === null) return; /* evento com dado malformado: pula, não quebra a consulta */
+          var amountNum = bigToCotas(amountBi);
           var m = {
             block: hexToInt(l.blockNumber), logIndex: hexToInt(l.logIndex),
             tx: l.transactionHash, ts: l._ts, receipt: l._receipt, raw: l
@@ -846,8 +905,9 @@
 
       function gasOf(m) {
         if (!m.receipt) return null;
+        if (!isHex(m.receipt.gasUsed)) return null;
         var used = BigInt(m.receipt.gasUsed);
-        var price = BigInt(m.receipt.effectiveGasPrice || "0x0");
+        var price = isHex(m.receipt.effectiveGasPrice) ? BigInt(m.receipt.effectiveGasPrice) : 0n;
         var feeWei = used * price;
         return {
           used: Number(used), gwei: Number(price) / 1e9,
@@ -871,8 +931,9 @@
         var pts = [];
         logs.forEach(function (l) {
           var data = (l.data || "0x").slice(2);
-          var oldC = BigInt("0x" + (data.slice(0, 64) || "0"));
-          var newC = BigInt("0x" + (data.slice(64, 128) || "0"));
+          var oldC = toBigIntHex("0x" + (data.slice(0, 64) || "0"));
+          var newC = toBigIntHex("0x" + (data.slice(64, 128) || "0"));
+          if (oldC === null || newC === null) return; /* evento com dado malformado: pula */
           pts.push({ ts: l._ts || 0, cents: Number(newC), oldCents: Number(oldC), block: hexToInt(l.blockNumber), tx: l.transactionHash, logIndex: hexToInt(l.logIndex) });
         });
         pts.sort(function (a, b) { return a.ts - b.ts || a.block - b.block || a.logIndex - b.logIndex; });
@@ -887,7 +948,9 @@
           if (m.ts > end) return;
           if (m.event !== "Transfer") return;
           var raw = m.raw, from = topicAddr(raw.topics[1]), to = topicAddr(raw.topics[2]);
-          var v = bigToCotas(BigInt(raw.data));
+          var bi = toBigIntHex(raw.data);
+          if (bi === null) return; /* dado malformado: pula, não quebra o gráfico */
+          var v = bigToCotas(bi);
           if (to !== ZERO_ADDR && from === ZERO_ADDR) bal += v;
           else if (from !== ZERO_ADDR && to === ZERO_ADDR) bal -= v;
           else if (to === currentAddr.toLowerCase()) bal += v;
@@ -928,7 +991,7 @@
         return '<details class="evidence"><summary>Ver evidência técnica</summary><div class="ev-body">' + rows + '</div></details>';
       }
 
-      function timelineHTML(movesDesc, addr) {
+      function timelineHTML(movesDesc, addr, partial) {
         if (!movesDesc.length) return "";
         var items = movesDesc.map(function (m) {
           var g = gasOf(m);
@@ -936,10 +999,13 @@
           return '<li class="tl-item"><span class="tl-dot ' + cls + '">' + (ICONS[m.kind] || ICONS.in) + '</span>' +
             '<p class="tl-phrase">' + m.phrase + '</p>' +
             '<p class="tl-meta">' + (m.ts ? dateTimeLabel(m.ts) : "data indisponível") + ' · bloco ' + fmt(m.block) +
-            (g ? ' · custo da rede: ' + g.eth.toFixed(6) + ' ETH ≈ ' + fmtR$(g.eth * ETH_BRL) + ' (pago por ' + payerLabel(g, addr, currentData.owner) + ')' : '') + '</p>' +
+            (g ? ' · custo da rede: ' + g.eth.toFixed(6) + ' ETH ≈ ' + fmtR$(g.eth * ETH_BRL) + ' (pago por ' + payerLabel(g, addr, currentData.owner) + ')' : ' · custo da rede: não foi possível ler (problema de rede)') + '</p>' +
             evidenceHTML(m, addr) + '</li>';
         }).join("");
-        return '<p class="timeline-title">Linha do tempo da carteira</p><ol class="timeline">' + items + "</ol>";
+        var warn = partial
+          ? '<p class="chart-note">Atenção: parte da linha do tempo não carregou por problema de rede — alguns movimentos podem estar faltando. Toque em Verificar de novo para completar.</p>'
+          : "";
+        return '<p class="timeline-title">Linha do tempo da carteira</p>' + warn + '<ol class="timeline">' + items + "</ol>";
       }
 
       function docFormHTML(d) {
@@ -1115,12 +1181,15 @@
         var staleNote = d.priceStale
           ? '<p class="fineprint"><strong>Atenção:</strong> o preço não é atualizado ' + ago + ' — mais de 24 horas desde a última publicação. O valor em reais abaixo usa esse preço antigo.</p>'
           : '';
+        var partialNote = d.priceLogsPartial
+          ? '<p class="fineprint"><strong>Atenção:</strong> o histórico de preços pode estar incompleto — parte dele não carregou por problema de rede. O preço mostrado acima foi lido direto do contrato e está certo; só o histórico pode faltar um evento.</p>'
+          : '';
         return '<div class="oracle"><span class="k">Valor de referência (preço guardado no contrato)</span>' +
           '<span class="price">R$ ' + d.price.toFixed(2).replace(".", ",") + ' <small style="font-size:.85rem;font-weight:600;color:var(--ink-3)">/ cota</small></span>' +
-          '<span class="meta">Total estimado: <strong>' + fmtR$(d.balance * d.price) + '</strong></span>' +
+          '<span class="meta">Total estimado: <strong>' + (d.balance === null ? 'indisponível — o saldo não carregou' : fmtR$(d.balance * d.price)) + '</strong></span>' +
           staleBadge +
           '<span class="meta">Fonte: preço guardado no contrato, declarado pela emissora' + (upd ? ' · última atualização ' + upd + ' (' + ago + ')' : '') + '</span>' +
-          '<p class="fineprint">Um preço publicado não é prova de lastro: ele diz quanto a cota valeria segundo a emissora, não é uma cotização de mercado nem garante os ativos do fundo.</p>' + staleNote + '</div>';
+          '<p class="fineprint">Um preço publicado não é prova de lastro: ele diz quanto a cota valeria segundo a emissora, não é uma cotização de mercado nem garante os ativos do fundo.</p>' + staleNote + partialNote + '</div>';
       }
 
       /* Histórico da promessa: eventos Promessa desta carteira, em ordem.
@@ -1183,6 +1252,19 @@
       function renderResult(addr) {
         var d = currentData;
         if (!d) return;
+        /* Saldo sem leitura: mostra o que chegou, sem tela de erro. Os
+           outros blocos abaixo foram lidos normalmente — só o saldo
+           falhou, e a legenda diz isso com o botão para tentar de novo. */
+        if (d.balance === null) {
+          var partial = '<div class="state-card zero"><strong>Saldo não carregou — problema de rede.</strong>' +
+            '<p>Não foi possível ler o saldo desta carteira agora. Os outros dados abaixo foram lidos normalmente — só o saldo falhou. Isto é uma <strong>falha de consulta</strong>, não significa saldo zero. Toque em <strong>Tentar de novo</strong> para repetir a leitura.</p>' +
+            '<button class="retry-btn" type="button" id="retryBtn">Tentar de novo</button></div>' +
+            ethBalanceHTML(d) + oracleHTML(d) +
+            (d.moves.length ? timelineHTML(d.movesDesc, addr, d.logsPartial) : "");
+          resultEl.innerHTML = partial;
+          document.getElementById("retryBtn").addEventListener("click", function () { verify(addr); });
+          return;
+        }
         var available = d.balance - d.locked;
         var rebuilt = 0;
         d.movesAsc.forEach(function (m) {
@@ -1208,7 +1290,7 @@
           main = '<div class="balance-row">' +
             '<div class="stat"><div class="k">Saldo atual</div><div class="v">0 <small>cotas</small></div><div class="d">Saldo bruto no contrato: <span class="mono">0</span> unidades</div></div>' +
             '<div class="stat"><div class="k">Situação</div><div class="v" style="font-size:1.15rem;padding-top:8px;">Sem cotas hoje</div><div class="d">A carteira já teve cotas — veja a linha do tempo</div></div></div>' + ethBalanceHTML(d) + check + oracleHTML(d) + docFormHTML(d) + compareHTML(d) + promiseHistoryHTML(d) + costsHTML(d, addr);
-          resultEl.innerHTML = main + timelineHTML(d.movesDesc, addr);
+          resultEl.innerHTML = main + timelineHTML(d.movesDesc, addr, d.logsPartial);
           bindResultControls(addr);
           return;
         }
@@ -1220,7 +1302,7 @@
           '</div>' + ethBalanceHTML(d) + check +
           oracleHTML(d) +
           docFormHTML(d) + compareHTML(d) + promiseHistoryHTML(d) + gainHTML(d) + chartHTML(d) + costsHTML(d, addr);
-        resultEl.innerHTML = main + timelineHTML(d.movesDesc, addr);
+        resultEl.innerHTML = main + timelineHTML(d.movesDesc, addr, d.logsPartial);
         bindResultControls(addr);
       }
 
@@ -1250,7 +1332,7 @@
       }
 
       function renderLoading() {
-        resultEl.innerHTML = '<div class="result-loading"><div class="spin" aria-hidden="true"></div>Lendo o contrato na rede Sepolia…<br><span style="font-size:.85rem">Saldo, saldo em ETH, eventos e recibos de gas, direto do RPC público.</span></div>';
+        resultEl.innerHTML = '<div class="result-loading"><div class="spin" aria-hidden="true"></div>Lendo o contrato na rede Sepolia…<br><span style="font-size:.85rem">Saldo, saldo em ETH, eventos e recibos de gas, direto do RPC público. Se alguma parte falhar, a página mostra o que chegou e tenta de novo.</span></div>';
       }
       function renderEmpty() {
         resultEl.innerHTML = '<div class="state-card zero"><strong>Nenhuma carteira consultada ainda.</strong>' +
@@ -1274,21 +1356,22 @@
         currentAddr = addr;
         docState.docCotas = null;
         docState.simPrice = null;
+        logsPartial = false; priceLogsPartial = false;
         verifyBtn.disabled = true;
         renderLoading();
         var latestBlock;
-        rpc("eth_blockNumber", []).then(function (bn) {
+        rpcRetry("eth_blockNumber", [], 2).then(function (bn) {
           latestBlock = hexToInt(bn);
           return Promise.all([
-            callAddr(SEL.balanceOf, addr),
-            callAddr(SEL.bloqueado, addr),
-            callAddr(SEL.prometido, addr).catch(function () { return null; }),
-            ethCall(SEL.owner).then(function (h) { return BigInt(h); }).catch(function () { return null; }),
-            callUint(SEL.precoPorCota).catch(function () { return null; }), /* preço em centavos; falha = erro honesto, nunca exemplo */
+            callAddrRetry(SEL.balanceOf, addr).catch(function () { return null; }),
+            callAddrRetry(SEL.bloqueado, addr).catch(function () { return null; }),
+            callAddrRetry(SEL.prometido, addr).catch(function () { return null; }),
+            ethCallRetry(SEL.owner).then(function (h) { return toBigIntHex(h); }).catch(function () { return null; }),
+            callUintRetry(SEL.precoPorCota).catch(function () { return null; }), /* preço em centavos; falha = erro honesto, nunca exemplo */
             getLogsFor(addr, latestBlock),
             getPriceLogs(latestBlock),
             fetchEthBrl(),
-            rpc("eth_getBalance", [addr, "latest"]).then(function (h) { return BigInt(h); }).catch(function () { return null; }) /* saldo em ETH; falha = mostra o erro, nunca quebra a consulta */
+            rpcRetry("eth_getBalance", [addr, "latest"], 2).then(function (h) { return toBigIntHex(h); }).catch(function () { return null; }) /* saldo em ETH; falha = mostra o erro, nunca quebra a consulta */
           ]);
         }).then(function (res) {
           var rawBalance = res[0], rawLocked = res[1], rawPromised = res[2], ownerRaw = res[3], rawPrice = res[4], logs = res[5], priceLogs = res[6], liveBrl = res[7], rawEth = res[8];
@@ -1303,9 +1386,9 @@
               var lastPt = pricePoints.length ? pricePoints[pricePoints.length - 1] : null;
               docState.simPrice = price;
               currentData = {
-                rawBalanceStr: rawBalance.toString(),
-                balance: bigToCotas(rawBalance),
-                locked: bigToCotas(rawLocked),
+                rawBalanceStr: rawBalance === null ? null : rawBalance.toString(),
+                balance: rawBalance === null ? null : bigToCotas(rawBalance),
+                locked: rawLocked === null ? null : bigToCotas(rawLocked),
                 ethBalance: rawEth === null ? null : bigToEth(rawEth),
                 promised: rawPromised === null ? null : bigToCotas(rawPromised),
                 owner: ownerRaw === null ? null : ("0x" + ownerRaw.toString(16).padStart(40, "0")),
@@ -1318,7 +1401,9 @@
                 moves: movesAsc,
                 movesAsc: movesAsc,
                 movesDesc: movesAsc.slice().reverse(),
-                promiseMoves: movesAsc.filter(function (m) { return m.kind === "promise"; })
+                promiseMoves: movesAsc.filter(function (m) { return m.kind === "promise"; }),
+                logsPartial: logsPartial,
+                priceLogsPartial: priceLogsPartial
               };
               verifyBtn.disabled = false;
               renderResult(addr);
