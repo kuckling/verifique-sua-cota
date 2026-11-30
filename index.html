@@ -1200,6 +1200,17 @@
         var pm = d.promiseMoves;
         var head = '<p class="block-title">Histórico da promessa</p>';
         if (!pm.length) {
+          /* A ausência de eventos não prova ausência de promessa: se o
+             contrato diz que há promessa (leitura direta) ou se a carga
+             foi parcial, o histórico só não carregou — nunca afirmar
+             que não existe promessa. Só dizer "nenhuma" quando a carga
+             foi completa e o contrato diz zero. */
+          if (d.promised !== null && d.promised > 0) {
+            return head + '<p class="chart-note">Atenção: a promessa atual é de ' + fmtCotas(d.promised) + ' cotas (lida do contrato), mas o histórico dela não carregou por problema de rede. Toque em Verificar de novo para completar.</p>';
+          }
+          if (logsPartial) {
+            return head + '<p class="chart-note">Atenção: o histórico da promessa não carregou por problema de rede — pode haver promessas que não aparecem aqui. Toque em Verificar de novo para completar.</p>';
+          }
           return head + '<p class="chart-note">Nenhuma promessa registrada para esta carteira neste contrato. A promessa é um registro que a emissora escreve no contrato — se ela nunca prometeu nada a esta carteira, não há histórico aqui.</p>';
         }
         var first = pm[0];
