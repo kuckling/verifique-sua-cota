@@ -24,7 +24,7 @@ Projeto do HackLab Glina 2026 — desafio 5: "O que é a minha cota, afinal?" �
 
 - **Promessa em cadeia + comparação em três vias:** a promessa de venda fica registrada no contrato (`prometer`, só o dono) e a página mostra lado a lado o prometido em cadeia, o que o investidor traz no seu documento e o saldo real — e sinaliza a diferença quando não batem.
 - **Preço em cadeia (oráculo):** o preço da cota é publicado no contrato (`definirPreco`, só o dono), com histórico nos eventos `PrecoAtualizado`. A cadeia prova QUANDO o preço foi declarado, não que seja justo nem que haja lastro.
-- **Gás como cobro ao investidor:** a página mostra o gás de cada movimento e o total por carteira, em linguagem simples — e avisa das taxas embutidas no preço (como a administração anual) que nunca aparecem na cadeia.
+- **Gás como cobro ao investidor:** a página explica o que é o gás em linguagem simples, mostra o gás de cada movimento e o total por carteira em reais — ao câmbio atual do ETH (CoinGecko, em tempo real), e mostra se o câmbio está ao vivo ou é o exemplo — e avisa que sem ETH na carteira não dá para mover as cotas. Também avisa das taxas embutidas no preço (como a administração anual) que nunca aparecem na cadeia.
 
 ## Como usar
 
@@ -57,7 +57,7 @@ Abra a demonstração no navegador (não precisa instalar nada nem conectar cart
 - Promessa: 300 cotas prometidas a Bruno com `prometer` ([transação](https://sepolia.etherscan.io/tx/0x87cdc39fdb3f5bb70fbd3dcaf7f8e9feeec75a77dfd3eaf8f742b292f8149d62)) — é o caso de divergência (300 prometidos vs. 200 reais) e a página sinaliza a diferença. **A diferença é intencional:** existe de propósito para demonstrar que a página detecta a divergência. Para o caso de coincidência, prometa 200.
 - Preço: `definirPreco(1200)` e depois `definirPreco(1247)` — histórico R$ 12,00 → R$ 12,47 ([primeiro preço](https://sepolia.etherscan.io/tx/0xdaa09b25b32f6952c64e22a94eee68cfcecacd6ef3d84d1d6dd1241d6236a153) · [segundo preço](https://sepolia.etherscan.io/tx/0xb105624d4ab25c8c9e96d08fc49ef54e1874b329553899ea72238ed0a7101909)).
 
-**Dados fictícios declarados:** a promessa de 300 cotas é um cenário de demonstração, não uma promessa comercial real; as frases da seção "A vida de uma cota" são exemplos; o preço R$ 12,47 é declarado pela emissora (exemplo). Os saldos, eventos e taxas de gás são reais, lidos da Sepolia.
+**Dados fictícios declarados:** a promessa de 300 cotas é um cenário de demonstração, não uma promessa comercial real; as frases da seção "A vida de uma cota" são exemplos; o preço R$ 12,47 é declarado pela emissora (exemplo). Os saldos, eventos e taxas de gás em ETH são reais, lidos da Sepolia; o valor em reais do gás segue o câmbio atual do ETH (CoinGecko, em tempo real).
 
 ## 🔍 Evidência
 
@@ -67,13 +67,13 @@ Abra a demonstração no navegador (não precisa instalar nada nem conectar cart
 
 - **Deploy (v3, ativo):** contrato CotaToken v3 implantado na Sepolia via Remix — transação confirmada. Contrato: [`0x2E135B6eFD08aFab7B19837887bCEF1fE09881e6`](https://sepolia.etherscan.io/address/0x2E135B6eFD08aFab7B19837887bCEF1fE09881e6). Transação: [`0x943a379cfa11bc1a9213d455329db532f879644b1a1006fc346049787d20e3c7`](https://sepolia.etherscan.io/tx/0x943a379cfa11bc1a9213d455329db532f879644b1a1006fc346049787d20e3c7) (bloco 12.234.950, taxa 0,0165 SepoliaETH).
 
-- **Emissão (v3):** 1.000 cotas emitidas para a carteira do emissor. Transação: [`0xbcf35d6b0fa505a0bde471e3b7e309f6e63b1bafd39dbf79184bfdfa5566603b`](https://sepolia.etherscan.io/tx/0xbcf35d6b0fa505a0bde471e3b7e309f6e63b1bafd39dbf79184bfdfa5566603b) (bloco 12.235.014, gás 455.084 ≈ R$ 12,63).
+- **Emissão (v3):** 1.000 cotas emitidas para a carteira do emissor. Transação: [`0xbcf35d6b0fa505a0bde471e3b7e309f6e63b1bafd39dbf79184bfdfa5566603b`](https://sepolia.etherscan.io/tx/0xbcf35d6b0fa505a0bde471e3b7e309f6e63b1bafd39dbf79184bfdfa5566603b) (bloco 12.235.014, gás 455.084 × 1,5 gwei ≈ 0,000683 ETH — o valor em reais segue o câmbio atual do ETH).
 
 - **Promessa (v3):** 300 cotas prometidas a Bruno com `prometer`. Transação: [`0x87cdc39fdb3f5bb70fbd3dcaf7f8e9feeec75a77dfd3eaf8f742b292f8149d62`](https://sepolia.etherscan.io/tx/0x87cdc39fdb3f5bb70fbd3dcaf7f8e9feeec75a77dfd3eaf8f742b292f8149d62) (bloco 12.235.035).
 
 - **Preço (v3):** `definirPreco(1200)` = R$ 12,00 — transação [`0xdaa09b25b32f6952c64e22a94eee68cfcecacd6ef3d84d1d6dd1241d6236a153`](https://sepolia.etherscan.io/tx/0xdaa09b25b32f6952c64e22a94eee68cfcecacd6ef3d84d1d6dd1241d6236a153) (bloco 12.235.059); depois `definirPreco(1247)` = R$ 12,47 — transação [`0xb105624d4ab25c8c9e96d08fc49ef54e1874b329553899ea72238ed0a7101909`](https://sepolia.etherscan.io/tx/0xb105624d4ab25c8c9e96d08fc49ef54e1874b329553899ea72238ed0a7101909) (bloco 12.235.064).
 
-- **Transferência (v3):** 200 cotas do Emissor para Bruno. Transação: [`0xd109c90249d2da3ff15b1b1c1856a16fd74692d9b05c79010bafd11c72f2e9c0`](https://sepolia.etherscan.io/tx/0xd109c90249d2da3ff15b1b1c1856a16fd74692d9b05c79010bafd11c72f2e9c0) (bloco 12.235.090, gás 466.015 × 1,5 gwei ≈ 0,000699 ETH ≈ R$ 12,93).
+- **Transferência (v3):** 200 cotas do Emissor para Bruno. Transação: [`0xd109c90249d2da3ff15b1b1c1856a16fd74692d9b05c79010bafd11c72f2e9c0`](https://sepolia.etherscan.io/tx/0xd109c90249d2da3ff15b1b1c1856a16fd74692d9b05c79010bafd11c72f2e9c0) (bloco 12.235.090, gás 466.015 × 1,5 gwei ≈ 0,000699 ETH — o valor em reais segue o câmbio atual do ETH).
 
 - **Implantação anterior (v2, teste):** contrato [`0x4aA07b162a745c32f675fEa8b8455F1CE3b30338`](https://sepolia.etherscan.io/address/0x4aA07b162a745c32f675fEa8b8455F1CE3b30338), emissão de 1.000 cotas na transação [`0xd1eae974c4f3656f9a1506aa3c57fadf1894c52e1c089a5334f2356002ce122f`](https://sepolia.etherscan.io/tx/0xd1eae974c4f3656f9a1506aa3c57fadf1894c52e1c089a5334f2356002ce122f) (bloco 12.227.632).
 
@@ -89,7 +89,7 @@ Abra a demonstração no navegador (não precisa instalar nada nem conectar cart
 
 - **Custódia no banco:** a página só verifica carteiras públicas de autocustódia (como MetaMask). Quem compra cripto pelo app do próprio banco não tem um endereço próprio na cadeia: o banco guarda os ativos nas suas carteiras e o cliente só vê um saldo no app. Não há um endereço `0x...` para consultar — a única prova é o que o banco mostra.
 - **Preço em cadeia:** o contrato guarda o preço da cota em centavos de real (`precoPorCota`, atualizado com `definirPreco`, só o dono), com histórico nos eventos `PrecoAtualizado`. O preço é declarado pela emissora: estar em cadeia prova QUANDO foi declarado, não que seja justo nem que haja lastro. O valor em dinheiro usa esse preço (exemplo: R$ 12,47).
-- **Cobros embutidos:** taxas como a administração anual vão embutidas no preço e nunca aparecem na cadeia. A página mostra o gás de cada movimento (o que dá para ver) e avisa do que não dá para ver.
+- **Cobros embutidos:** taxas como a administração anual vão embutidas no preço e nunca aparecem na cadeia. A página mostra o gás de cada movimento (o que dá para ver) e avisa do que não dá para ver. O valor em reais do gás é convertido ao câmbio do momento da consulta, não ao câmbio do dia do movimento.
 
 ## 🔮 Trabalho futuro
 

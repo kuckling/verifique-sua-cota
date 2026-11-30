@@ -474,6 +474,7 @@
             <tr><th scope="row">Decimais</th><td>6 — um saldo bruto de <span class="mono">1000000</span> representa <strong>1 cota</strong> na tela</td></tr>
             <tr><th scope="row">Bloco inicial</th><td><span class="mono">12234950</span> (implantação do contrato, 28 nov 2026 — a leitura de eventos começa aqui)</td></tr>
             <tr><th scope="row">Cotas emitidas</th><td><span id="techSupply">lendo da rede…</span></td></tr>
+            <tr><th scope="row">Câmbio ETH/BRL</th><td><span id="techRate">consultando o preço atual…</span></td></tr>
             <tr><th scope="row">Leitura</th><td>RPC público (JSON-RPC, sem chave e sem cadastro): saldos por <span class="mono">eth_call</span>, movimentos por <span class="mono">eth_getLogs</span> e custo de cada movimento pelo recibo (<span class="mono">eth_getTransactionReceipt</span>)</td></tr>
             <tr><th scope="row">Confirmações e reorganizações</th><td>A página lê os blocos mais recentes da rede. Em uma rede de teste, um bloco muito recente pode ser reorganizado — isto é, substituído por outro — e um evento mudar de bloco ou sumir da ponta da cadeia. Para uma conferência importante, aguarde algumas confirmações e confira a transação no explorador.</td></tr>
             <tr><th scope="row">Explorador</th><td><a href="https://sepolia.etherscan.io" target="_blank" rel="noopener">sepolia.etherscan.io</a> — qualquer pessoa pode conferir a mesma evidência lá</td></tr>
@@ -511,9 +512,41 @@
       };
 
       /* Dados de exemplo (o preço NÃO é um deles: ele vem do contrato):
-         câmbio e taxa de administração continuam sendo exemplos, e a origem
-         fica visível na tela. */
-      var ETH_BRL = 18500;             /* câmbio de exemplo, só p/ converter o gas */
+         a taxa de administração continua sendo exemplo, e a origem fica
+         visível na tela. O câmbio ETH→BRL é consultado em tempo real
+         (CoinGecko); se a consulta falhar, usa-se o câmbio de exemplo. */
+      var ETH_BRL_FALLBACK = 18500;    /* câmbio de exemplo se a consulta ao preço falhar */
+      var ETH_BRL = ETH_BRL_FALLBACK;  /* começa no exemplo; a consulta em tempo real atualiza */
+      var ETH_BRL_LIVE = false;        /* true quando o câmbio veio da consulta em tempo real */
+      var ethBrlPromise = null;
+      function fetchEthBrl() {
+        if (ethBrlPromise) return ethBrlPromise;
+        ethBrlPromise = new Promise(function (resolve) {
+          var done = false;
+          var timer = setTimeout(function () { if (!done) { done = true; resolve(null); } }, 4000);
+          fetch("https://api.coingecko.com/api/v3/simple/price?ids=ethereum&vs_currencies=brl")
+            .then(function (r) { return r.json(); })
+            .then(function (j) {
+              var v = j && j.ethereum && j.ethereum.brl;
+              if (!done) { done = true; clearTimeout(timer); resolve(typeof v === "number" && v > 0 ? v : null); }
+            })
+            .catch(function () { if (!done) { done = true; clearTimeout(timer); resolve(null); } });
+        });
+        return ethBrlPromise;
+      }
+      function renderRate() {
+        var el = document.getElementById("techRate");
+        if (!el) return;
+        el.textContent = ETH_BRL_LIVE
+          ? fmtR$(ETH_BRL) + " por ETH (CoinGecko, em tempo real)"
+          : "Problema de conexão com o preço em tempo real — usando " + fmtR$(ETH_BRL) + " por ETH como referência (exemplo).";
+      }
+      function applyRate(v) {
+        if (typeof v === "number" && v > 0) { ETH_BRL = v; ETH_BRL_LIVE = true; }
+        else { ETH_BRL = ETH_BRL_FALLBACK; ETH_BRL_LIVE = false; }
+        renderRate();
+      }
+      fetchEthBrl().then(function (v) { applyRate(v); }); /* começa na carga da página, para já estar pronto ao consultar */
       var ADMIN_FEE_YEAR = 0.02;       /* taxa de administração de exemplo: 2% ao ano */
       var DEFAULT_PAID_PRICE = 11.90;  /* pré-preenche "quanto você pagou" (editável) */
       var STALE_HOURS = 24;            /* preço sem atualizar por mais que isso = desatualizado */
@@ -749,12 +782,12 @@
         var receipts = {}, times = {};
         var jobs = [];
         Object.keys(txs).forEach(function (tx) {
-          jobs.push(rpc("eth_getTransactionReceipt", [tx]).then(function (rc) { receipts[tx] = rc; }).catch(function () { /* uma falha isolada não derruba a consulta */ }));
+          jobs.push(rpc("eth_getTransactionReceipt", [tx]).then(function (rc) { receipts[tx] = rc; }));
         });
         Object.keys(blocks).forEach(function (bn) {
           jobs.push(rpc("eth_getBlockByNumber", [bn, false]).then(function (b) {
             if (b) times[bn] = hexToInt(b.timestamp);
-          }).catch(function () { /* uma falha isolada não derruba a consulta */ }));
+          }));
         });
         return Promise.all(jobs).then(function () {
           logs.forEach(function (l) {
@@ -839,18 +872,16 @@
           var newC = BigInt("0x" + (data.slice(64, 128) || "0"));
           pts.push({ ts: l._ts || 0, cents: Number(newC), oldCents: Number(oldC), block: hexToInt(l.blockNumber), tx: l.transactionHash, logIndex: hexToInt(l.logIndex) });
         });
-        pts.sort(function (a, b) { return a.block - b.block || a.logIndex - b.logIndex || a.ts - b.ts; });
+        pts.sort(function (a, b) { return a.ts - b.ts || a.block - b.block || a.logIndex - b.logIndex; });
         return pts;
       }
 
-      /* Saldo da carteira no instante do ponto (reconstruído dos movimentos).
-         Antes usava o fim do dia, o que mostrava um saldo que a carteira
-         ainda não tinha na hora do ponto (ex.: Bruno às 00:19, antes de
-         receber as cotas às 00:26). */
-      function balanceAt(ts, movesAsc) {
+      /* Saldo da carteira ao fim de cada dia (reconstruído dos movimentos). */
+      function balanceAt(date, movesAsc) {
+        var end = date.getTime() / 1000 + 86399;
         var bal = 0;
         movesAsc.forEach(function (m) {
-          if (m.ts > ts) return;
+          if (m.ts > end) return;
           if (m.event !== "Transfer") return;
           var raw = m.raw, from = topicAddr(raw.topics[1]), to = topicAddr(raw.topics[2]);
           var v = bigToCotas(BigInt(raw.data));
@@ -984,7 +1015,7 @@
             : 'Ainda não há registros de preço neste contrato para desenhar a gráfica.') + '</p>';
         }
         var movesAsc = d.moves.slice();
-        var vals = pts.map(function (pt) { return pt.price * balanceAt(pt.ts, movesAsc); });
+        var vals = pts.map(function (pt) { return pt.price * balanceAt(pt.date, movesAsc); });
         var basis = docState.paidPrice * d.balance;
         var W = 640, H = 216, padT = 18, padB = 24, padX = 8;
         var all = vals.concat([basis]);
@@ -1031,14 +1062,17 @@
         });
         var fee = (d.balance > 0 && docState.simPrice !== null) ? (d.balance * docState.simPrice) * ADMIN_FEE_YEAR * 30 / 365 : 0;
         var rows = "";
-        rows += '<div class="cost-row"><div class="ck">Gas pago por você<span class="cd">' + ownCount + (ownCount === 1 ? ' movimentação sua' : ' movimentações suas') + ' (transferir, resgatar), lido do recibo de cada transação: ' + ownEth.toFixed(6) + ' ETH no total. O detalhe de cada uma está na evidência da linha do tempo.</span></div><div class="cv">' + fmtR$(own) + '</div></div>';
+        rows += '<div class="cost-row"><div class="ck">Gas pago por você<span class="cd">O gas é a taxa que a rede cobra para processar cada movimentação. Não é o dinheiro investido: é um custo à parte, pago em ETH. Sem ETH na carteira, não dá para mover as cotas. ' + ownCount + (ownCount === 1 ? ' movimentação sua' : ' movimentações suas') + ' (transferir, resgatar), lido do recibo de cada transação: ' + ownEth.toFixed(6) + ' ETH no total. O detalhe de cada uma está na evidência da linha do tempo.</span></div><div class="cv">' + fmtR$(own) + '</div></div>';
         if (fee > 0) {
           rows += '<div class="cost-row"><div class="ck">Taxa de administração do fundo<span class="cd">2% ao ano (exemplo), descontada <strong>dentro do preço da cota</strong>. Ela nunca sai da sua conta de forma visível: simplesmente faz o preço render menos. Estimativa dos últimos 30 dias sobre o seu saldo.</span></div><div class="cv">' + fmtR$(fee) + '</div></div>';
         }
         rows += '<div class="cost-row total"><div class="ck">Total de custos no período</div><div class="cv">' + fmtR$(own + fee) + '</div></div>';
+        var cambioTxt = ETH_BRL_LIVE
+          ? 'Valores de gas convertidos ao câmbio atual de ' + fmtR$(ETH_BRL) + ' por ETH (CoinGecko, em tempo real).'
+          : 'Problema de conexão com o preço em tempo real — usando ' + fmtR$(ETH_BRL) + ' por ETH como referência (exemplo).';
         var note = fund > 0
-          ? '<p class="costs-note">Nos movimentos pagos por outra carteira (emissão, bloqueio, promessa), o gas foi de ' + fmtR$(fund) + ' e não entra no seu total: quem envia a transação é quem paga. Valores de gas convertidos a um câmbio de exemplo de ' + fmtR$(ETH_BRL) + ' por ETH (rede de teste: o gas aqui não custa dinheiro de verdade).</p>'
-          : '<p class="costs-note">Valores de gas convertidos a um câmbio de exemplo de ' + fmtR$(ETH_BRL) + ' por ETH (rede de teste: o gas aqui não custa dinheiro de verdade). Quem envia cada transação é quem paga o gas dela.</p>';
+          ? '<p class="costs-note">Nos movimentos pagos por outra carteira (emissão, bloqueio, promessa), o gas foi de ' + fmtR$(fund) + ' e não entra no seu total: quem envia a transação é quem paga. ' + cambioTxt + ' Rede de teste: o gas aqui não custa dinheiro de verdade.</p>'
+          : '<p class="costs-note">' + cambioTxt + ' Rede de teste: o gas aqui não custa dinheiro de verdade. Quem envia cada transação é quem paga o gas dela.</p>';
         return '<p class="block-title">Custos que você não vê na tela do fundo</p><div class="costs">' + rows + '</div>' + note;
       }
 
@@ -1209,10 +1243,12 @@
             ethCall(SEL.owner).then(function (h) { return BigInt(h); }).catch(function () { return null; }),
             callUint(SEL.precoPorCota).catch(function () { return null; }), /* preço em centavos; falha = erro honesto, nunca exemplo */
             getLogsFor(addr, latestBlock),
-            getPriceLogs(latestBlock)
+            getPriceLogs(latestBlock),
+            fetchEthBrl()
           ]);
         }).then(function (res) {
-          var rawBalance = res[0], rawLocked = res[1], rawPromised = res[2], ownerRaw = res[3], rawPrice = res[4], logs = res[5], priceLogs = res[6];
+          var rawBalance = res[0], rawLocked = res[1], rawPromised = res[2], ownerRaw = res[3], rawPrice = res[4], logs = res[5], priceLogs = res[6], liveBrl = res[7];
+          applyRate(liveBrl); /* câmbio em tempo real; se falhar, segue o exemplo */
           return enrich(logs).then(function (enriched) {
             return enrich(priceLogs).then(function (enrichedPrice) {
               var movesAsc = toMovements(enriched, addr);
