@@ -349,6 +349,7 @@
       .chart-box { border: 1px solid var(--line); border-radius: 12px; padding: 12px 10px 4px; }
       .chart-box svg { display: block; width: 100%; height: auto; }
       .chart-box text { font-family: "IBM Plex Mono", monospace; font-size: 11px; fill: var(--ink-3); }
+      .chart-box text.pt-lbl { font-size: 12px; font-weight: 700; fill: var(--ink); }
       .chart-delta { font-size: .95rem; margin: 10px 0 0; }
       .chart-note { font-size: .83rem; color: var(--ink-3); margin: 4px 0 0; }
       .delta-up { color: var(--accent); }
@@ -942,9 +943,9 @@
       }
       function payerLabel(g, addr, owner) {
         if (!g) return "";
-        if (g.from === addr.toLowerCase()) return "você";
-        if (owner && g.from === owner) return "a emissora";
-        return shortAddr(g.from);
+        if (g.from === addr.toLowerCase()) return "por você";
+        if (owner && g.from === owner) return "pela emissora";
+        return "por " + shortAddr(g.from);
       }
 
       /* =====================================================================
@@ -1010,7 +1011,7 @@
           '<div class="row"><span>bloco</span><span>' + fmt(m.block) + ' · log #' + m.logIndex + '</span></div>';
         if (g) {
           rows += '<div class="row"><span>gas usado</span><span>' + fmt(g.used) + ' unidades · ' + g.gwei.toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + ' gwei</span></div>' +
-            '<div class="row"><span>custo da rede</span><span>' + g.eth.toFixed(6) + ' ETH ≈ ' + fmtR$(g.eth * ETH_BRL) + ' · pago por ' + payerLabel(g, addr, currentData ? currentData.owner : null) + '</span></div>' +
+            '<div class="row"><span>custo da rede</span><span>' + g.eth.toFixed(6) + ' ETH ≈ ' + fmtR$(g.eth * ETH_BRL) + ' · pago ' + payerLabel(g, addr, currentData ? currentData.owner : null) + '</span></div>' +
             '<div class="row"><span>quem enviou</span><span>' + m.receipt.from + '</span></div>';
         }
         rows += '<div class="row"><span>transação</span><span><a href="' + CONFIG.EXPLORER + '/tx/' + m.tx + '" target="_blank" rel="noopener">' + m.tx.slice(0, 18) + '…' + m.tx.slice(-8) + '</a></span></div>';
@@ -1042,7 +1043,7 @@
           return '<li class="tl-item"><span class="tl-dot ' + cls + '">' + (ICONS[m.kind] || ICONS.in) + '</span>' +
             '<p class="tl-phrase">' + m.phrase + '</p>' +
             '<p class="tl-meta">' + (m.ts ? dateTimeLabel(m.ts) : "data indisponível") + ' · bloco ' + fmt(m.block) +
-            (g ? ' · custo da rede: ' + g.eth.toFixed(6) + ' ETH ≈ ' + fmtR$(g.eth * ETH_BRL) + ' (pago por ' + payerLabel(g, addr, currentData.owner) + ')' : ' · custo da rede: não foi possível ler (problema de rede)') + '</p>' +
+            (g ? ' · custo da rede: ' + g.eth.toFixed(6) + ' ETH ≈ ' + fmtR$(g.eth * ETH_BRL) + ' (pago ' + payerLabel(g, addr, currentData.owner) + ')' : ' · custo da rede: não foi possível ler (problema de rede)') + '</p>' +
             evidenceHTML(m, addr) + '</li>';
         }).join("");
         var warn = (partial && !(ranges && ranges.length))
@@ -1176,6 +1177,14 @@
         function Y(v) { return padT + (H - padT - padB) * (1 - (v - lo) / (hi - lo)); }
         var line = vals.map(function (v, i) { return (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(v).toFixed(1); }).join(" ");
         var area = line + " L" + X(vals.length - 1).toFixed(1) + " " + (H - padB) + " L" + X(0).toFixed(1) + " " + (H - padB) + " Z";
+        /* Rótulos de valor no primeiro e no último ponto: sem eles, a
+           gráfica só mostra o máximo (topo), o que você pagou (linha
+           tracejada) e a variação — e ninguém vê o valor de hoje
+           (R$ 1.247). O rótulo vai acima do ponto, salvo se o ponto
+           estiver perto do topo — aí vai abaixo, para não bater no
+           rótulo do eixo. Só primeiro e último: os pontos do meio
+           ficam perto demais uns dos outros e os rótulos se chocam. */
+        function labelY(v) { var y = Y(v); return y >= padT + 26 ? y - 10 : y + 18; }
         var first = pts[0], last = pts[pts.length - 1];
         var sameDay = first.date.toDateString() === last.date.toDateString();
         var firstLbl = sameDay ? dateTimeLabel(first.ts) : dateLabel(first.date);
@@ -1189,6 +1198,8 @@
           '<line x1="' + padX + '" y1="' + Y(basis).toFixed(1) + '" x2="' + (W - padX) + '" y2="' + Y(basis).toFixed(1) + '" stroke="var(--ink-3)" stroke-width="1.5" stroke-dasharray="5 4"></line>' +
           '<path d="' + line + '" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"></path>' +
           '<circle cx="' + X(vals.length - 1).toFixed(1) + '" cy="' + Y(vals[vals.length - 1]).toFixed(1) + '" r="4" fill="var(--accent)"></circle>' +
+          '<text class="pt-lbl" x="' + X(0).toFixed(1) + '" y="' + labelY(vals[0]).toFixed(1) + '">' + fmtR$(vals[0]) + '</text>' +
+          '<text class="pt-lbl" x="' + X(vals.length - 1).toFixed(1) + '" y="' + labelY(vals[vals.length - 1]).toFixed(1) + '" text-anchor="end">' + fmtR$(vals[vals.length - 1]) + '</text>' +
           '<text x="' + padX + '" y="12">' + fmtR$(hi - pad) + '</text>' +
           '<text x="' + padX + '" y="' + (H - padB - 4) + '">' + fmtR$(lo + pad) + '</text>' +
           '<text x="' + (W - padX) + '" y="12" text-anchor="end">você pagou: ' + fmtR$(basis) + '</text>' +
