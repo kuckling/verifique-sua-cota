@@ -75,8 +75,8 @@ Contrato: [`0x2E135B6eFD08aFab7B19837887bCEF1fE09881e6`](https://sepolia.ethersc
 
 ### CT-07 — Ordenação e consulta repetida sem duplicar
 - **Reproduzir:** consulte a mesma carteira duas vezes seguidas; observe a linha do tempo.
-- **Esperado:** os movimentos aparecem ordenados por bloco e índice do log, e a segunda consulta não duplica nenhum movimento (deduplicação por `transactionHash:logIndex`).
-- **Verificado:** no código (ordenação e deduplicação implementadas); a repetição ao vivo fica para os testes com 5 pessoas (CT-08).
+- **Esperado:** os movimentos aparecem ordenados por bloco e índice do log (do mais recente ao mais antigo), e a segunda consulta não duplica nenhum movimento (deduplicação por `transactionHash:logIndex`).
+- **Verificado:** no código (ordenação e deduplicação implementadas) e ao vivo em 2026-11-30, 18:34 — Emisor 2 → 2 movimentos, mesma ordem, sem duplicados; Bruno 2 → 1: a segunda consulta perdeu o evento Promessa (bloco 12235035) por carga parcial do RPC, com a legenda de problema de rede exibida. A página não duplica, mas a repetição depende do RPC: o mesmo evento pode faltar numa consulta e aparecer na outra.
 
 ### CT-08 — Encontrar um movimento no explorador sem ajuda
 - **Reproduzir:** peça a uma pessoa que nunca viu o projeto para encontrar a transferência de 200 cotas no explorador (link na evidência de cada movimento) e explicar o que conseguiu confirmar.
@@ -91,12 +91,12 @@ Contrato: [`0x2E135B6eFD08aFab7B19837887bCEF1fE09881e6`](https://sepolia.ethersc
 ### CT-10 — Operação bloqueada (o intento deve falhar)
 - **Reproduzir:** com 100 cotas do Bruno bloqueadas, o Bruno tenta transferir 150 cotas para a Vacía. A transação deve falhar com "Cotas bloqueadas".
 - **Esperado:** a tentativa falha na cadeia; a página mostra o intento bloqueado na linha do tempo e o hash da transação que falhou como evidência.
-- **Verificado:** pendente — movimentos de 2026-11-30/12-01 (ver tabela acima).
+- **Verificado:** ✓ 2026-11-30 ~23:20 — Bruno tentou `transfer(Vacía, 150000000)` no Remix e o contrato reverteu na simulação com "Cotas bloqueadas" (execution reverted, CALL_EXCEPTION; from Bruno 0x30587c00C05ac997c7a8e0a321d8926aBC7Df369, to v3). Captura de tela guardada como evidência. MetaMask também avisou antes de confirmar: "Es probable que esta transacción falle" (150 COTA, de Bruno para Vacía). **Na cadeia, transação enviada e revertida: hash 0x99168ac409bbe7fdf6381cbe9a8498465c0903960dbb06e7a3562b63756474c9, bloco 12248218, status 0 (falhou), gas 21.468 × 1,5 gwei ≈ 0,000032 ETH — Bruno segue com 200 cotas e Vacía com 0.**
 
 ### CT-11 — Resgate
 - **Reproduzir:** o Bruno resgata 100 cotas (`resgatar(100000000)`). O saldo livre cai a 0, o bloqueado segue 100 e o `totalSupply` cai de 1.000 para 900.
 - **Esperado:** a linha do tempo mostra o resgate com data, bloco e gas; a página avisa que resgatar só queima as cotas — o pagamento em dinheiro é fora da cadeia.
-- **Verificado:** pendente — movimentos de 2026-11-30/12-01 (ver tabela acima).
+- **Verificado:** ✓ 2026-11-30 ~23:27 — Bruno executou `resgatar(100000000)` no Remix; MetaMask mostrou "Usted envía -100" para o contrato v3. Transação confirmada na cadeia: hash 0xc87f00aae8c15986fa967ffbff9b070b35865ca7155fc2549657f5c6d7415ccf, bloco 12248237, status 1 (êxito), gas 411.439 × 1,5 gwei ≈ 0,000617 ETH. Estado verificado depois: balanceOf(Bruno) = 100 cotas, bloqueado(Bruno) = 100 cotas (0 livres), totalSupply = 900 cotas. O resgate só queimou as cotas — nenhum pagamento em dinheiro aconteceu na cadeia.
 
 ### CT-12 — Testes automatizados
 - **Reproduzir:** na pasta do repositório, com Node.js instalado, rode:
@@ -109,4 +109,4 @@ Contrato: [`0x2E135B6eFD08aFab7B19837887bCEF1fE09881e6`](https://sepolia.ethersc
 
 - O preço R$ 12,47 é um exemplo declarado pela emissora para a demonstração, não uma cotação de mercado nem prova de lastro.
 - Os RPCs públicos gratuitos podem ficar indisponíveis por alguns minutos; a página reintenta e mostra o que chegou (ver CT-04).
-- Os movimentos de bloqueio, intento bloqueado e resgate ainda estão pendentes (CT-10, CT-11).
+- O bloqueio (100 cotas do Bruno) está feito e verificado; o intento bloqueado reverteu na simulação com "Cotas bloqueadas" (CT-10); o resgate de 100 cotas está feito e verificado (CT-11).

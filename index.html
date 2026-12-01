@@ -283,6 +283,12 @@
         background: var(--surface); border: 2px solid var(--accent); color: var(--accent);
         display: flex; align-items: center; justify-content: center;
       }
+      /* Linha da linha do tempo que marca um hueco: uma faixa de blocos
+         que não carregou por problema de rede. Fica no lugar onde os
+         movimentos faltam, com o botão de tentar de novo. */
+      .tl-item.tl-gap { background: var(--amber-soft); border-radius: 10px; padding: 10px 12px 12px 48px; margin: 0 0 18px; }
+      .tl-dot.gap { border-color: var(--amber); color: var(--amber); }
+      .tl-gap .retry-btn { margin-top: 8px; min-height: 36px; padding: 6px 14px; }
       .tl-dot.out { border-color: var(--blue); color: var(--blue); }
       .tl-dot.lock { border-color: var(--amber); color: var(--amber); }
       .tl-dot.unlock { border-color: var(--accent); color: var(--accent); }
@@ -744,8 +750,26 @@
 
       /* Logs da carteira, do bloco de implantação até hoje, em faixas.
          Se uma faixa falhar (RPC saturado), ela é marcada como parcial e
-         a consulta segue com o que chegou — nunca derruba tudo. */
+         a consulta segue com o que chegou — nunca derruba tudo. A faixa
+         que falhou fica registrada (logsPartialRanges) para a linha do
+         tempo marcar o hueco no lugar, em vez de só avisar no topo. */
       var logsPartial = false, priceLogsPartial = false;
+      var logsPartialRanges = [], priceLogsPartialRanges = [];
+      /* Uma faixa de logs (um filtro, um intervalo de blocos). Devolve uma
+         função que, ao rodar, pede a faixa com reintento e guarda o
+         resultado na posição certa. As faixas rodam em lotes de no máximo
+         2 por vez (runBatched): disparar as 7 de golpe com Promise.all é
+         o que saturava o RPC público e derrubava a consulta. */
+      function makeLogJob(topics, from, to, idx, parts, ranges, markPartial) {
+        return function () {
+          return rpcRetry("eth_getLogs", [{
+            address: CONFIG.CONTRACT, topics: topics,
+            fromBlock: "0x" + from.toString(16), toBlock: "0x" + to.toString(16)
+          }], 2).then(function (r) { parts[idx] = r; }).catch(function () {
+            markPartial(); ranges.push({ from: from, to: to }); parts[idx] = null;
+          });
+        };
+      }
       function getLogsFor(addr, latestBlock) {
         var w = "0x" + padAddr(addr);
         var filters = [
@@ -756,17 +780,14 @@
           [TOPIC.Resgate, w],
           [TOPIC.Promessa, w]
         ];
-        var jobs = [];
+        var parts = [], jobs = [];
         filters.forEach(function (topics) {
           for (var from = CONFIG.DEPLOY_BLOCK; from <= latestBlock; from += CONFIG.LOG_CHUNK) {
             var to = Math.min(from + CONFIG.LOG_CHUNK - 1, latestBlock);
-            jobs.push(rpc("eth_getLogs", [{
-              address: CONFIG.CONTRACT, topics: topics,
-              fromBlock: "0x" + from.toString(16), toBlock: "0x" + to.toString(16)
-            }]).catch(function () { logsPartial = true; return null; }));
+            jobs.push(makeLogJob(topics, from, to, jobs.length, parts, logsPartialRanges, function () { logsPartial = true; }));
           }
         });
-        return Promise.all(jobs).then(function (parts) {
+        return runBatched(jobs, 2).then(function () {
           var seen = {}, out = [];
           parts.forEach(function (logs) {
             if (!logs) return;
@@ -787,15 +808,12 @@
          (o preço é global, não é por carteira). Mesmo mecanismo de faixas
          e deduplicação do getLogsFor. */
       function getPriceLogs(latestBlock) {
-        var jobs = [];
+        var parts = [], jobs = [];
         for (var from = CONFIG.DEPLOY_BLOCK; from <= latestBlock; from += CONFIG.LOG_CHUNK) {
           var to = Math.min(from + CONFIG.LOG_CHUNK - 1, latestBlock);
-          jobs.push(rpc("eth_getLogs", [{
-            address: CONFIG.CONTRACT, topics: [TOPIC.PrecoAtualizado],
-            fromBlock: "0x" + from.toString(16), toBlock: "0x" + to.toString(16)
-          }]).catch(function () { priceLogsPartial = true; return null; }));
+          jobs.push(makeLogJob([TOPIC.PrecoAtualizado], from, to, jobs.length, parts, priceLogsPartialRanges, function () { priceLogsPartial = true; }));
         }
-        return Promise.all(jobs).then(function (parts) {
+        return runBatched(jobs, 2).then(function () {
           var seen = {}, out = [];
           parts.forEach(function (logs) {
             if (!logs) return;
@@ -828,23 +846,31 @@
         return next();
       }
 
-      /* Recibos (gas) e carimbos de tempo, uma vez por transação/bloco. */
-      function enrich(logs) {
+      /* Recibos (gas) e carimbos de tempo, uma vez por transação/bloco.
+         Com reintento (rpcRetry): um recibo ou bloco que pestañeou tem uma
+         segunda chance antes de ficar vazio. O cache compartilhado
+         (shared) evita pedir duas vezes o mesmo recibo/bloco quando a
+         linha do tempo e o histórico de preços compartilham uma
+         transação — as duas listas passam pelo mesmo cache. */
+      function enrich(logs, shared) {
+        shared = shared || { receipts: {}, times: {} };
         var txs = {}, blocks = {};
         logs.forEach(function (l) {
           txs[l.transactionHash] = 1;
           if (!l.blockTimestamp) blocks[l.blockNumber] = 1;
         });
-        var receipts = {}, times = {};
+        var receipts = shared.receipts, times = shared.times;
         var fns = [];
         Object.keys(txs).forEach(function (tx) {
+          if (receipts[tx]) return; /* já lido na outra lista */
           fns.push(function () {
-            return rpc("eth_getTransactionReceipt", [tx]).then(function (rc) { receipts[tx] = rc; }).catch(function () {});
+            return rpcRetry("eth_getTransactionReceipt", [tx], 2).then(function (rc) { receipts[tx] = rc; }).catch(function () {});
           });
         });
         Object.keys(blocks).forEach(function (bn) {
+          if (times[bn]) return; /* já lido na outra lista */
           fns.push(function () {
-            return rpc("eth_getBlockByNumber", [bn, false]).then(function (b) {
+            return rpcRetry("eth_getBlockByNumber", [bn, false], 2).then(function (b) {
               if (b) times[bn] = hexToInt(b.timestamp);
             }).catch(function () {});
           });
@@ -991,9 +1017,26 @@
         return '<details class="evidence"><summary>Ver evidência técnica</summary><div class="ev-body">' + rows + '</div></details>';
       }
 
-      function timelineHTML(movesDesc, addr, partial) {
-        if (!movesDesc.length) return "";
-        var items = movesDesc.map(function (m) {
+      /* Linha do tempo: os movimentos mais recentes primeiro. Quando uma
+         faixa de blocos não carregou (ranges), o hueco aparece NO LUGAR
+         onde os movimentos faltam — com os blocos que falharam e o botão
+         de tentar de novo — em vez de um aviso genérico no topo. Uma
+         advertência por seção: se não há faixa registrada, cai no aviso
+         genérico de antes. */
+      function timelineHTML(movesDesc, addr, partial, ranges) {
+        if (!movesDesc.length && !(partial && ranges && ranges.length)) return "";
+        var entries = movesDesc.map(function (m) { return { kind: "move", block: m.block, m: m }; });
+        (ranges || []).forEach(function (r) {
+          entries.push({ kind: "gap", block: r.to, r: r });
+        });
+        entries.sort(function (a, b) { return b.block - a.block; });
+        var items = entries.map(function (e) {
+          if (e.kind === "gap") {
+            return '<li class="tl-item tl-gap"><span class="tl-dot gap">' + INFO_SVG + '</span>' +
+              '<p class="tl-phrase"><strong>Atenção: parte da linha do tempo não carregou por problema de rede</strong> — os movimentos entre os blocos ' + fmt(e.r.from) + ' e ' + fmt(e.r.to) + ' podem estar faltando.</p>' +
+              '<p class="tl-meta">Isto é uma falha de consulta, não significa que não houve movimentos aí. <button class="retry-btn gap-retry" type="button">Tentar de novo</button></p></li>';
+          }
+          var m = e.m;
           var g = gasOf(m);
           var cls = m.kind === "in" ? "" : m.kind;
           return '<li class="tl-item"><span class="tl-dot ' + cls + '">' + (ICONS[m.kind] || ICONS.in) + '</span>' +
@@ -1002,7 +1045,7 @@
             (g ? ' · custo da rede: ' + g.eth.toFixed(6) + ' ETH ≈ ' + fmtR$(g.eth * ETH_BRL) + ' (pago por ' + payerLabel(g, addr, currentData.owner) + ')' : ' · custo da rede: não foi possível ler (problema de rede)') + '</p>' +
             evidenceHTML(m, addr) + '</li>';
         }).join("");
-        var warn = partial
+        var warn = (partial && !(ranges && ranges.length))
           ? '<p class="chart-note">Atenção: parte da linha do tempo não carregou por problema de rede — alguns movimentos podem estar faltando. Toque em Verificar de novo para completar.</p>'
           : "";
         return '<p class="timeline-title">Linha do tempo da carteira</p>' + warn + '<ol class="timeline">' + items + "</ol>";
@@ -1094,6 +1137,16 @@
         var pts = d.pricePoints.filter(function (p) { return p.ts >= fromTs; }).map(function (p) {
           return { date: new Date(p.ts * 1000), ts: p.ts, price: p.cents / 100 };
         });
+        /* Ponto de hoje: o último preço publicado pode ser de outro dia
+           (29 nov), mas o saldo mudou depois (resgate em 30 nov). Sem um
+           ponto de hoje, a gráfica mostra o valor antigo (R$ 2.494) como
+           se fosse o atual (R$ 1.247). O valor do ponto de hoje usa o
+           saldo atual e o preço atual, lidos do contrato. */
+        var today = new Date();
+        var lastPt = pts.length ? pts[pts.length - 1] : null;
+        if (lastPt && lastPt.date.toDateString() !== today.toDateString() && d.price !== null && d.balance !== null) {
+          pts.push({ date: today, ts: Date.now() / 1000, price: d.price, today: true });
+        }
         if (pts.length < 2) {
           var first = d.pricePoints.length ? d.pricePoints[0] : null;
           return head + '<p class="chart-note">' + (first
@@ -1102,6 +1155,18 @@
         }
         var movesAsc = d.moves.slice();
         var vals = pts.map(function (pt) { return pt.price * balanceAt(pt.date, movesAsc); });
+        /* Se houve resgate depois do último preço publicado, a queda no
+           fim da curva é o resgate (o valor saiu da posição), não uma
+           queda do preço — a nota abaixo diz isso, para ninguém ler a
+           queda como perda no preço. */
+        var lastPriceTs = d.pricePoints.length ? d.pricePoints[d.pricePoints.length - 1].ts : 0;
+        var redeemed = 0, redeemedDate = null;
+        movesAsc.forEach(function (m) {
+          if (m.kind === "burn" && m.ts > lastPriceTs) { redeemed += m.amount; if (!redeemedDate) redeemedDate = m.ts; }
+        });
+        var redeemNote = redeemed > 0
+          ? ' A queda no fim é o resgate de ' + fmtCotas(redeemed) + ' cotas em ' + dateLabel(new Date(redeemedDate * 1000)) + ' — o valor saiu da posição (resgate), não caiu o preço.'
+          : '';
         var basis = docState.paidPrice * d.balance;
         var W = 640, H = 216, padT = 18, padB = 24, padX = 8;
         var all = vals.concat([basis]);
@@ -1114,7 +1179,7 @@
         var first = pts[0], last = pts[pts.length - 1];
         var sameDay = first.date.toDateString() === last.date.toDateString();
         var firstLbl = sameDay ? dateTimeLabel(first.ts) : dateLabel(first.date);
-        var lastLbl = (sameDay ? dateTimeLabel(last.ts) : dateLabel(last.date)) + " (hoje)";
+        var lastLbl = (sameDay ? dateTimeLabel(last.ts) : dateLabel(last.date)) + (last.date.toDateString() === today.toDateString() ? " (hoje)" : "");
         var dVal = vals[vals.length - 1] - vals[0];
         var dPct = vals[0] ? (vals[vals.length - 1] / vals[0] - 1) * 100 : 0;
         var cls = dVal >= 0 ? "delta-up" : "delta-down";
@@ -1133,7 +1198,7 @@
         return head +
           '<div class="chart-box">' + svg + '</div>' +
           '<p class="chart-delta">Nos últimos ' + chartDays + ' dias: <strong class="' + cls + '">' + sign + fmtR$(Math.abs(dVal)) + (vals[0] ? ' (' + sign + Math.abs(dPct).toFixed(1).replace(".", ",") + '%)' : '') + '</strong></p>' +
-          '<p class="chart-note">Cada ponto é um preço publicado no contrato (evento PrecoAtualizado); o valor de cada ponto usa o saldo da carteira naquele dia. A gráfica mostra o passado — não promete o futuro, e o preço declarado pela emissora não prova lastro.</p>';
+          '<p class="chart-note">Cada ponto é um preço publicado no contrato (evento PrecoAtualizado); o valor de cada ponto usa o saldo da carteira naquele dia. A gráfica mostra o passado — não promete o futuro, e o preço declarado pela emissora não prova lastro.' + redeemNote + '</p>';
       }
 
       function costsHTML(d, addr) {
@@ -1181,8 +1246,11 @@
         var staleNote = d.priceStale
           ? '<p class="fineprint"><strong>Atenção:</strong> o preço não é atualizado ' + ago + ' — mais de 24 horas desde a última publicação. O valor em reais abaixo usa esse preço antigo.</p>'
           : '';
+        var priceGap = (d.priceLogsPartialRanges && d.priceLogsPartialRanges.length)
+          ? ' Não carregou a faixa dos blocos ' + fmt(d.priceLogsPartialRanges[0].from) + ' a ' + fmt(d.priceLogsPartialRanges[0].to) + '.'
+          : '';
         var partialNote = d.priceLogsPartial
-          ? '<p class="fineprint"><strong>Atenção:</strong> o histórico de preços pode estar incompleto — parte dele não carregou por problema de rede. O preço mostrado acima foi lido direto do contrato e está certo; só o histórico pode faltar um evento.</p>'
+          ? '<p class="fineprint"><strong>Atenção:</strong> o histórico de preços pode estar incompleto — parte dele não carregou por problema de rede.' + priceGap + ' O preço mostrado acima foi lido direto do contrato e está certo; só o histórico pode faltar um evento.</p>'
           : '';
         return '<div class="oracle"><span class="k">Valor de referência (preço guardado no contrato)</span>' +
           '<span class="price">R$ ' + d.price.toFixed(2).replace(".", ",") + ' <small style="font-size:.85rem;font-weight:600;color:var(--ink-3)">/ cota</small></span>' +
@@ -1271,9 +1339,10 @@
             '<p>Não foi possível ler o saldo desta carteira agora. Os outros dados abaixo foram lidos normalmente — só o saldo falhou. Isto é uma <strong>falha de consulta</strong>, não significa saldo zero. Toque em <strong>Tentar de novo</strong> para repetir a leitura.</p>' +
             '<button class="retry-btn" type="button" id="retryBtn">Tentar de novo</button></div>' +
             ethBalanceHTML(d) + oracleHTML(d) +
-            (d.moves.length ? timelineHTML(d.movesDesc, addr, d.logsPartial) : "");
+            (d.moves.length || (d.logsPartial && d.logsPartialRanges.length) ? timelineHTML(d.movesDesc, addr, d.logsPartial, d.logsPartialRanges) : "");
           resultEl.innerHTML = partial;
           document.getElementById("retryBtn").addEventListener("click", function () { verify(addr); });
+          bindGapRetry(addr);
           return;
         }
         var available = d.balance - d.locked;
@@ -1301,7 +1370,7 @@
           main = '<div class="balance-row">' +
             '<div class="stat"><div class="k">Saldo atual</div><div class="v">0 <small>cotas</small></div><div class="d">Saldo bruto no contrato: <span class="mono">0</span> unidades</div></div>' +
             '<div class="stat"><div class="k">Situação</div><div class="v" style="font-size:1.15rem;padding-top:8px;">Sem cotas hoje</div><div class="d">A carteira já teve cotas — veja a linha do tempo</div></div></div>' + ethBalanceHTML(d) + check + oracleHTML(d) + docFormHTML(d) + compareHTML(d) + promiseHistoryHTML(d) + costsHTML(d, addr);
-          resultEl.innerHTML = main + timelineHTML(d.movesDesc, addr, d.logsPartial);
+          resultEl.innerHTML = main + timelineHTML(d.movesDesc, addr, d.logsPartial, d.logsPartialRanges);
           bindResultControls(addr);
           return;
         }
@@ -1313,8 +1382,16 @@
           '</div>' + ethBalanceHTML(d) + check +
           oracleHTML(d) +
           docFormHTML(d) + compareHTML(d) + promiseHistoryHTML(d) + gainHTML(d) + chartHTML(d) + costsHTML(d, addr);
-        resultEl.innerHTML = main + timelineHTML(d.movesDesc, addr, d.logsPartial);
+        resultEl.innerHTML = main + timelineHTML(d.movesDesc, addr, d.logsPartial, d.logsPartialRanges);
         bindResultControls(addr);
+      }
+
+      /* Botão "Tentar de novo" das linhas de hueco da linha do tempo. */
+      function bindGapRetry(addr) {
+        var btns = resultEl.querySelectorAll(".gap-retry");
+        for (var i = 0; i < btns.length; i++) {
+          btns[i].addEventListener("click", function () { verify(addr); });
+        }
       }
 
       function parseNum(v) {
@@ -1340,6 +1417,7 @@
             renderResult(addr);
           });
         }
+        bindGapRetry(addr);
       }
 
       function renderLoading() {
@@ -1368,6 +1446,7 @@
         docState.docCotas = null;
         docState.simPrice = null;
         logsPartial = false; priceLogsPartial = false;
+        logsPartialRanges = []; priceLogsPartialRanges = [];
         verifyBtn.disabled = true;
         renderLoading();
         var latestBlock;
@@ -1387,8 +1466,9 @@
         }).then(function (res) {
           var rawBalance = res[0], rawLocked = res[1], rawPromised = res[2], ownerRaw = res[3], rawPrice = res[4], logs = res[5], priceLogs = res[6], liveBrl = res[7], rawEth = res[8];
           applyRate(liveBrl); /* câmbio em tempo real; se falhar, segue o exemplo */
-          return enrich(logs).then(function (enriched) {
-            return enrich(priceLogs).then(function (enrichedPrice) {
+          var sharedEnrich = { receipts: {}, times: {} };
+          return enrich(logs, sharedEnrich).then(function (enriched) {
+            return enrich(priceLogs, sharedEnrich).then(function (enrichedPrice) {
               var movesAsc = toMovements(enriched, addr);
               var pricePoints = pricePointsFromLogs(enrichedPrice);
               var priceCents = rawPrice === null ? null : Number(rawPrice);
@@ -1414,7 +1494,9 @@
                 movesDesc: movesAsc.slice().reverse(),
                 promiseMoves: movesAsc.filter(function (m) { return m.kind === "promise"; }),
                 logsPartial: logsPartial,
-                priceLogsPartial: priceLogsPartial
+                priceLogsPartial: priceLogsPartial,
+                logsPartialRanges: logsPartialRanges,
+                priceLogsPartialRanges: priceLogsPartialRanges
               };
               verifyBtn.disabled = false;
               renderResult(addr);
